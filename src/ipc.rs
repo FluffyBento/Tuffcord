@@ -244,6 +244,85 @@ impl IpcState {
                 }
                 Ok(Value::Null)
             }
+            "TuffcordHttpFetch" => {
+                let raw_url = args
+                    .get("url")
+                    .and_then(Value::as_str)
+                    .ok_or("Missing url")?;
+                let parsed = Url::parse(raw_url).map_err(|e| format!("Invalid URL: {e}"))?;
+                if parsed.scheme() != "https" {
+                    return Err("Only HTTPS external fetch is allowed".into());
+                }
+                let host = parsed.host_str().unwrap_or("").to_ascii_lowercase();
+                let is_allowed_host = host == "vencord.dev"
+                    || host.ends_with(".vencord.dev")
+                    || host == "raw.githubusercontent.com"
+                    || host == "gist.githubusercontent.com"
+                    || host == "api.github.com"
+                    || host.ends_with(".github.io")
+                    || self
+                        .csp_overrides
+                        .read()
+                        .expect("csp lock")
+                        .keys()
+                        .any(|k| raw_url.starts_with(k) || k.contains(&host));
+                if !is_allowed_host {
+                    return Err(format!("Blocked unpermitted external fetch host: {host}"));
+                }
+
+                let method_str = args
+                    .get("method")
+                    .and_then(Value::as_str)
+                    .unwrap_or("GET")
+                    .to_ascii_uppercase();
+                let method = reqwest::Method::from_bytes(method_str.as_bytes())
+                    .map_err(|e| format!("Invalid HTTP method: {e}"))?;
+
+                let client = reqwest::Client::builder()
+                    .user_agent(format!("Tuffcord/{APP_VERSION}"))
+                    .build()
+                    .map_err(|e| e.to_string())?;
+
+                let mut req_builder = client.request(method, raw_url);
+                if let Some(hdrs) = args.get("headers").and_then(Value::as_object) {
+                    for (k, v) in hdrs {
+                        if let Some(vs) = v.as_str() {
+                            let lower = k.to_ascii_lowercase();
+                            if lower != "host" && lower != "content-length" && lower != "origin" {
+                                req_builder = req_builder.header(k.as_str(), vs);
+                            }
+                        }
+                    }
+                }
+                req_builder = req_builder.header("Origin", "https://discord.com");
+
+                if let Some(body) = args.get("body").and_then(Value::as_str) {
+                    req_builder = req_builder.body(body.to_string());
+                }
+
+                let resp = req_builder.send().await.map_err(|e| e.to_string())?;
+                let status = resp.status().as_u16();
+                let status_text = resp
+                    .status()
+                    .canonical_reason()
+                    .unwrap_or("")
+                    .to_string();
+                let mut out_headers = Vec::new();
+                for (name, val) in resp.headers() {
+                    if let Ok(s) = val.to_str() {
+                        out_headers.push(json!([name.as_str(), s]));
+                    }
+                }
+                let bytes = resp.bytes().await.map_err(|e| e.to_string())?;
+                let body_b64 = encode_base64(&bytes);
+
+                Ok(json!({
+                    "status": status,
+                    "statusText": status_text,
+                    "headers": out_headers,
+                    "bodyBase64": body_b64
+                }))
+            }
             "AutostartEnable" => {
                 #[cfg(target_os = "linux")]
                 {
@@ -409,4 +488,28 @@ fn open_path_in_os(path: &Path) {
     let _ = Command::new("open").arg(path).spawn();
     #[cfg(target_os = "windows")]
     let _ = Command::new("explorer").arg(path).spawn();
+}
+
+fn encode_base64(input: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
+    for chunk in input.chunks(3) {
+        let b0 = chunk[0] as u32;
+        let b1 = if chunk.len() > 1 { chunk[1] as u32 } else { 0 };
+        let b2 = if chunk.len() > 2 { chunk[2] as u32 } else { 0 };
+        let triple = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((triple >> 18) & 0x3F) as usize] as char);
+        out.push(TABLE[((triple >> 12) & 0x3F) as usize] as char);
+        out.push(if chunk.len() > 1 {
+            TABLE[((triple >> 6) & 0x3F) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            TABLE[(triple & 0x3F) as usize] as char
+        } else {
+            '='
+        });
+    }
+    out
 }

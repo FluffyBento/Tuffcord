@@ -269,7 +269,7 @@ class MainActivity : Activity() {
             instanceFollowRedirects = true
             connectTimeout = 10000
             readTimeout = 15000
-            setRequestProperty("User-Agent", "Tuffcord/1.8.2")
+            setRequestProperty("User-Agent", "Tuffcord/1.8.3")
         }
         return conn.inputStream.bufferedReader().use { it.readText() }
     }
@@ -305,6 +305,15 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun postMessage(payload: String) {
             ioExecutor.execute {
+                try {
+                    val req = JSONObject(payload)
+                    if (req.optString("method") == "TuffcordHttpFetch") {
+                        handleHttpFetch(req.optLong("id", 0), req.optJSONObject("args"))
+                        return@execute
+                    }
+                } catch (_: Exception) {
+                }
+
                 val replyRaw = NativeBridge.dispatchIpc(dataDirPath, payload)
                 try {
                     val obj = JSONObject(replyRaw)
@@ -337,6 +346,75 @@ class MainActivity : Activity() {
                     }
                 } catch (_: Exception) {
                 }
+            }
+        }
+
+        private fun handleHttpFetch(id: Long, args: JSONObject?) {
+            try {
+                val rawUrl = args?.optString("url", "") ?: ""
+                val uri = Uri.parse(rawUrl)
+                if (uri.scheme != "https") throw IllegalArgumentException("Only HTTPS allowed")
+                val host = (uri.host ?: "").lowercase()
+                val allowed = host == "vencord.dev" ||
+                    host.endsWith(".vencord.dev") ||
+                    host == "raw.githubusercontent.com" ||
+                    host == "gist.githubusercontent.com" ||
+                    host == "api.github.com" ||
+                    host.endsWith(".github.io")
+                if (!allowed) throw SecurityException("Blocked external host: $host")
+
+                val method = (args?.optString("method", "GET") ?: "GET").uppercase()
+                val conn = (java.net.URL(rawUrl).openConnection() as java.net.HttpURLConnection).apply {
+                    requestMethod = method
+                    instanceFollowRedirects = true
+                    connectTimeout = 10000
+                    readTimeout = 15000
+                    setRequestProperty("User-Agent", "Tuffcord/1.8.3")
+                    setRequestProperty("Origin", "https://discord.com")
+                    val hdrs = args?.optJSONObject("headers")
+                    if (hdrs != null) {
+                        val keys = hdrs.keys()
+                        while (keys.hasNext()) {
+                            val k = keys.next()
+                            val kl = k.lowercase()
+                            if (kl != "host" && kl != "content-length" && kl != "origin") {
+                                setRequestProperty(k, hdrs.optString(k, ""))
+                            }
+                        }
+                    }
+                    val body = args?.opt("body")
+                    if (body != null && body != JSONObject.NULL) {
+                        doOutput = true
+                        outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                    }
+                }
+
+                val status = conn.responseCode
+                val statusText = conn.responseMessage ?: ""
+                val stream = if (status in 200..399) conn.inputStream else conn.errorStream
+                val bytes = stream?.use { it.readBytes() } ?: ByteArray(0)
+                val b64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+
+                val outHeaders = JSONArray()
+                conn.headerFields.forEach { (k, values) ->
+                    if (k != null) {
+                        values.forEach { v ->
+                            outHeaders.put(JSONArray().put(k).put(v))
+                        }
+                    }
+                }
+
+                val resObj = JSONObject()
+                    .put("status", status)
+                    .put("statusText", statusText)
+                    .put("headers", outHeaders)
+                    .put("bodyBase64", b64)
+                val js = "window.__tuffcordResolveIpc && window.__tuffcordResolveIpc($id, true, $resObj);"
+                runOnUiThread { webView.evaluateJavascript(js, null) }
+            } catch (e: Exception) {
+                val errJson = JSONObject.quote(e.message ?: "HTTP fetch failed")
+                val js = "window.__tuffcordResolveIpc && window.__tuffcordResolveIpc($id, false, $errJson);"
+                runOnUiThread { webView.evaluateJavascript(js, null) }
             }
         }
     }

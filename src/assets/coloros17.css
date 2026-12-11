@@ -142,12 +142,16 @@ html.tuffcord-coloros17 [class*="panels_"] > div {
 
 /* Outer layout breathing room */
 html.tuffcord-coloros17 [class*="base_"] {
-    padding: 4px 10px 10px 10px !important;
-    gap: 8px !important;
+    padding: 4px 10px 10px 8px !important;
+    gap: 0 !important;
 }
 
-/* Server Guild Rail: Liquid Glass Vertical Capsule */
+/* Server Guild Rail: Crisp Sized Liquid Glass Capsule */
 html.tuffcord-coloros17 nav[class*="guilds_"] {
+    width: 72px !important;
+    min-width: 72px !important;
+    max-width: 72px !important;
+    flex: 0 0 72px !important;
     background: var(--cos-bg-sidebar) !important;
     backdrop-filter: blur(var(--cos-blur)) saturate(185%) !important;
     -webkit-backdrop-filter: blur(var(--cos-blur)) saturate(185%) !important;
@@ -157,8 +161,21 @@ html.tuffcord-coloros17 nav[class*="guilds_"] {
     box-shadow:
         inset 0 1px 0 var(--cos-border-top),
         0 10px 28px rgba(0, 0, 0, 0.28) !important;
-    margin-right: 6px !important;
+    margin: 0 8px 0 0 !important;
+    padding: 8px 0 !important;
+    box-sizing: border-box !important;
     overflow: hidden !important;
+}
+
+html.tuffcord-coloros17 nav[class*="guilds_"] [class*="scroller_"] {
+    padding-top: 2px !important;
+    padding-bottom: 112px !important;
+}
+
+html.tuffcord-coloros17 nav[class*="guilds_"] div[class*="listItem_"] {
+    width: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
 }
 
 /* Channel List / DM List Container (single crisp frosted glass card) */
@@ -530,6 +547,7 @@ html.tuffcord-coloros17 button[class*="lookFilled_"][class*="colorBrand_"]:hover
     html.tuffcord-coloros17 [class*="sidebarList_"],
     html.tuffcord-coloros17 nav[class*="privateChannels_"] {
         border-radius: 16px !important;
+        margin-right: 4px !important;
     }
 
     html.tuffcord-coloros17 section[class*="title_"][class*="container_"],

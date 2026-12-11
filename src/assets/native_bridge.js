@@ -160,12 +160,108 @@
         },
         csp: {
             isDomainAllowed: async (url, _type) => invoke("VencordCspIsDomainAllowed", url),
-            removeOverride: async (url) => invoke("VencordCspRemoveOverride", url),
-            requestAddOverride: async (url, directives, caller) =>
-                invoke("VencordCspRequestAddOverride", { url, directives, caller })
+            removeOverride: async (url) => {
+                try { allowedFetchHosts.delete(new URL(url).hostname.toLowerCase()); } catch (_) {}
+                return invoke("VencordCspRemoveOverride", url);
+            },
+            requestAddOverride: async (url, directives, caller) => {
+                try { allowedFetchHosts.add(new URL(url).hostname.toLowerCase()); } catch (_) {}
+                return invoke("VencordCspRequestAddOverride", { url, directives, caller });
+            }
         },
         pluginHelpers
     };
+
+    // Bypass Discord CSP connect-src restrictions cleanly for Vencord Cloud & approved external endpoints
+    const allowedFetchHosts = new Set([
+        "api.vencord.dev",
+        "badges.vencord.dev",
+        "vencord.dev",
+        "raw.githubusercontent.com",
+        "gist.githubusercontent.com",
+        "api.github.com"
+    ]);
+
+    function shouldProxyFetch(rawUrl) {
+        try {
+            const parsed = new URL(rawUrl, location.href);
+            if (parsed.protocol !== "https:") return false;
+            const host = parsed.hostname.toLowerCase();
+            if (host === "discord.com" || host.endsWith(".discord.com") || host.endsWith(".discordapp.com") || host.endsWith(".discordapp.net")) {
+                return false;
+            }
+            return host.endsWith(".vencord.dev") || host.endsWith(".github.io") || allowedFetchHosts.has(host);
+        } catch (_) {
+            return false;
+        }
+    }
+
+    if (typeof window.fetch === "function") {
+        const origFetch = window.fetch.bind(window);
+        window.fetch = async function (input, init) {
+            const url = (typeof input === "string")
+                ? input
+                : (input && typeof input.url === "string" ? input.url : "");
+            if (!url || !shouldProxyFetch(url)) {
+                return origFetch(input, init);
+            }
+
+            const opts = init || {};
+            const method = (opts.method || (input && input.method) || "GET").toUpperCase();
+            const headersObj = {};
+            const rawHeaders = opts.headers || (input && input.headers);
+            if (rawHeaders) {
+                if (typeof Headers !== "undefined" && rawHeaders instanceof Headers) {
+                    rawHeaders.forEach((v, k) => { headersObj[k] = v; });
+                } else if (Array.isArray(rawHeaders)) {
+                    rawHeaders.forEach(([k, v]) => { headersObj[k] = String(v); });
+                } else if (typeof rawHeaders === "object") {
+                    Object.keys(rawHeaders).forEach(k => { headersObj[k] = String(rawHeaders[k]); });
+                }
+            }
+
+            let bodyStr = null;
+            if (opts.body !== undefined && opts.body !== null) {
+                if (typeof opts.body === "string") {
+                    bodyStr = opts.body;
+                } else if (typeof URLSearchParams !== "undefined" && opts.body instanceof URLSearchParams) {
+                    bodyStr = opts.body.toString();
+                } else {
+                    try { bodyStr = String(opts.body); } catch (_) {}
+                }
+            }
+
+            const res = await invoke("TuffcordHttpFetch", {
+                url,
+                method,
+                headers: headersObj,
+                body: bodyStr
+            });
+
+            const status = Number(res.status || 200);
+            const hdrs = new Headers();
+            if (Array.isArray(res.headers)) {
+                res.headers.forEach(([k, v]) => {
+                    try { hdrs.append(k, v); } catch (_) {}
+                });
+            }
+
+            let bytes = null;
+            if (status !== 204 && status !== 205 && status !== 304 && res.bodyBase64) {
+                const bin = atob(res.bodyBase64);
+                bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) {
+                    bytes[i] = bin.charCodeAt(i);
+                }
+            }
+
+            return new Response(bytes, {
+                status,
+                statusText: res.statusText || "",
+                headers: hdrs
+            });
+        };
+    }
 
     const VesktopNative = {
         app: {
