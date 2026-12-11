@@ -22,8 +22,7 @@ pub struct MobileSettings {
     pub theme_style: String,
     pub color_os_accent: String,
     pub color_os_glass_intensity: String,
-    pub mic_boost_enabled: bool,
-    pub mic_gain: f32,
+    pub mic_boost: f32,
     pub hardware_acceleration: bool,
     pub screenshare_fix_black_lines: bool,
     pub screenshare_capture_mode: String,
@@ -38,8 +37,7 @@ impl Default for MobileSettings {
             theme_style: "coloros17".to_string(),
             color_os_accent: "aurora-blue".to_string(),
             color_os_glass_intensity: "balanced".to_string(),
-            mic_boost_enabled: true,
-            mic_gain: 1.4,
+            mic_boost: 1.4,
             hardware_acceleration: true,
             screenshare_fix_black_lines: false,
             screenshare_capture_mode: "auto".to_string(),
@@ -371,5 +369,5 @@ pub extern "C" fn Java_io_github_fluffybento_tuffcord_NativeBridge_getStartUrl(
         "ptb" => "ptb.",
         _ => "",
     };
-    string_to_jstring(&env, &format!("https://{sub}discord.com/app"))
+    string_to_jstring(&env, &format!("https://{sub}discord.com/channels/@me"))
 }

@@ -3,10 +3,17 @@ package io.github.fluffybento.tuffcord
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
@@ -15,35 +22,67 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
+    private lateinit var rootLayout: FrameLayout
     private lateinit var webView: WebView
     private lateinit var dataDirPath: String
     private val ioExecutor = Executors.newCachedThreadPool()
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebPermission: PermissionRequest? = null
+    private var statusBarHidden: Boolean = true
 
     companion object {
         private const val REQ_MEDIA_PERMS = 1001
         private const val REQ_FILE_CHOOSER = 1002
-        private const val MOBILE_UA =
-            "Mozilla/5.0 (Linux; Android 15; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
+        // Desktop Linux Chromium UA so Discord enables full WebRTC DM Voice/Video Calls & voice channels
+        private const val DESKTOP_COMPAT_UA =
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Keep layout clear of notch/punch-hole while hiding status bar cleanly
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
+        }
+
+        rootLayout = FrameLayout(this).apply {
+            setBackgroundColor(0xFF070B14.toInt())
+        }
+
+        // Apply IME (software keyboard) + nav-bar safe insets cleanly without overlapping status bar
+        rootLayout.setOnApplyWindowInsetsListener { view, insets ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val nav = insets.getInsets(WindowInsets.Type.navigationBars() or WindowInsets.Type.ime())
+                val statusTop = if (statusBarHidden) 0 else insets.getInsets(WindowInsets.Type.statusBars()).top
+                view.setPadding(nav.left, statusTop, nav.right, nav.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                view.setPadding(
+                    insets.systemWindowInsetLeft,
+                    if (statusBarHidden) 0 else insets.systemWindowInsetTop,
+                    insets.systemWindowInsetRight,
+                    insets.systemWindowInsetBottom
+                )
+            }
+            insets
+        }
+
         val dir = File(filesDir, "tuffcord")
         dir.mkdirs()
         dataDirPath = dir.absolutePath
 
         webView = WebView(this)
-        webView.setBackgroundColor(0xFF0B0D14.toInt())
+        webView.setBackgroundColor(0xFF070B14.toInt())
 
         webView.settings.apply {
             javaScriptEnabled = true
@@ -52,12 +91,14 @@ class MainActivity : Activity() {
             mediaPlaybackRequiresUserGesture = false
             allowFileAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-            userAgentString = MOBILE_UA
+            userAgentString = DESKTOP_COMPAT_UA
             useWideViewPort = true
             loadWithOverviewMode = true
+            setSupportZoom(false)
         }
 
         webView.addJavascriptInterface(TuffcordJsBridge(), "ipc")
+        webView.addJavascriptInterface(AndroidHostBridge(), "tuffcordAndroid")
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(
@@ -95,6 +136,14 @@ class MainActivity : Activity() {
                 if (!isDiscordHost(origin)) {
                     req.deny()
                     return
+                }
+
+                // Configure Android audio routing for voice calls
+                try {
+                    val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                    am.mode = AudioManager.MODE_IN_COMMUNICATION
+                    am.isMicrophoneMute = false
+                } catch (_: Exception) {
                 }
 
                 val needed = mutableListOf<String>()
@@ -140,14 +189,27 @@ class MainActivity : Activity() {
             }
         }
 
-        setContentView(webView)
+        rootLayout.addView(
+            webView,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+        setContentView(rootLayout)
+        applySystemBarsVisibility()
+
+        // Proactively ask microphone permission so voice calls don't stall on first ring
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MEDIA_PERMS)
+        }
 
         val deepPath = intent?.data?.takeIf { it.scheme == "discord" }?.path
         ioExecutor.execute {
             ensureVencordDownloaded(false)
             val baseUrl = NativeBridge.getStartUrl(dataDirPath)
             val targetUrl = if (!deepPath.isNullOrEmpty() && deepPath != "/") {
-                baseUrl.removeSuffix("/app") + deepPath
+                baseUrl.removeSuffix("/channels/@me").removeSuffix("/app") + deepPath
             } else {
                 baseUrl
             }
@@ -155,6 +217,41 @@ class MainActivity : Activity() {
                 webView.loadUrl(targetUrl)
             }
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            applySystemBarsVisibility()
+        }
+    }
+
+    private fun applySystemBarsVisibility() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false)
+            window.insetsController?.let { controller ->
+                controller.systemBarsBehavior =
+                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                if (statusBarHidden) {
+                    controller.hide(WindowInsets.Type.statusBars())
+                } else {
+                    controller.show(WindowInsets.Type.statusBars())
+                }
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            if (statusBarHidden) {
+                window.decorView.systemUiVisibility = (
+                    View.SYSTEM_UI_FLAG_FULLSCREEN
+                        or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    )
+            } else {
+                window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+            }
+        }
+        rootLayout.requestApplyInsets()
     }
 
     private fun ensureVencordDownloaded(force: Boolean) {
@@ -172,7 +269,7 @@ class MainActivity : Activity() {
             instanceFollowRedirects = true
             connectTimeout = 10000
             readTimeout = 15000
-            setRequestProperty("User-Agent", "Tuffcord/1.8.1")
+            setRequestProperty("User-Agent", "Tuffcord/1.8.2")
         }
         return conn.inputStream.bufferedReader().use { it.readText() }
     }
@@ -190,6 +287,18 @@ class MainActivity : Activity() {
             }
         } catch (_: Exception) {
         }
+    }
+
+    inner class AndroidHostBridge {
+        @JavascriptInterface
+        fun toggleStatusBar(): Boolean {
+            statusBarHidden = !statusBarHidden
+            runOnUiThread { applySystemBarsVisibility() }
+            return statusBarHidden
+        }
+
+        @JavascriptInterface
+        fun isStatusBarHidden(): Boolean = statusBarHidden
     }
 
     inner class TuffcordJsBridge {
@@ -261,7 +370,7 @@ class MainActivity : Activity() {
             val req = pendingWebPermission
             pendingWebPermission = null
             if (req != null) {
-                if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
+                if (grantResults.isNotEmpty() && grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
                     req.grant(req.resources)
                 } else {
                     req.deny()

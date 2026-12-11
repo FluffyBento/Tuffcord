@@ -52,6 +52,9 @@
             root.classList.remove("tuffcord-coloros17");
             root.removeAttribute("data-tuffcord-theme");
         }
+        if (BOOT.platform) {
+            root.setAttribute("data-tuffcord-platform", BOOT.platform);
+        }
         root.setAttribute("data-coloros-accent", s.colorOsAccent || "aurora-blue");
         root.setAttribute("data-coloros-glass", s.colorOsGlassIntensity || "balanced");
         ensureThemeObserver(root);
@@ -82,22 +85,159 @@
     if (document.documentElement) {
         applyTheme(getSettings());
     }
+    function mountAndroidPullDrawer() {
+        if (BOOT.platform !== "android" || !document.body) return;
+        if (document.getElementById("tuffcord-pull-tab")) return;
+
+        const tab = document.createElement("button");
+        tab.id = "tuffcord-pull-tab";
+        tab.type = "button";
+        tab.setAttribute("aria-label", "Pull down Tuffcord quick actions");
+        tab.innerHTML = '<span class="tc-pull-bar"></span><span class="tc-pull-arrow">&#9662;</span>';
+
+        const backdrop = document.createElement("div");
+        backdrop.id = "tuffcord-quick-backdrop";
+
+        const drawer = document.createElement("div");
+        drawer.id = "tuffcord-quick-drawer";
+
+        function renderQuickDrawer() {
+            const s = getSettings();
+            const curBoost = Number(s.micBoost || 1.0);
+            const statusHidden = window.tuffcordAndroid && window.tuffcordAndroid.isStatusBarHidden
+                ? window.tuffcordAndroid.isStatusBarHidden()
+                : true;
+            drawer.innerHTML = `
+                <div class="tc-qd-header">
+                    <span class="tc-qd-title">Tuffcord Quick Actions</span>
+                    <span class="tuffcord-badge">Android · v${BOOT.version || "1.8.2"}</span>
+                    <button type="button" id="tc-qd-close" class="tc-qd-pill">▲</button>
+                </div>
+                <div class="tc-qd-section">
+                    <div class="tc-qd-label">Theme Style</div>
+                    <div class="tuffcord-segmented">
+                        <button type="button" class="tuffcord-seg-btn" data-theme="coloros17" data-active="${s.themeStyle === "coloros17"}">ColorOS 17</button>
+                        <button type="button" class="tuffcord-seg-btn" data-theme="default" data-active="${s.themeStyle !== "coloros17"}">Default</button>
+                    </div>
+                </div>
+                <div class="tc-qd-section">
+                    <div class="tc-qd-label">ColorOS Accent</div>
+                    <div class="tuffcord-swatches" id="tc-qd-swatches"></div>
+                </div>
+                <div class="tc-qd-section">
+                    <div class="tc-qd-label">Mic Boost (<span id="tc-qd-boost-lbl">${Math.round(curBoost * 100)}%</span>)</div>
+                    <input id="tc-qd-boost" type="range" min="1.0" max="3.0" step="0.1" value="${curBoost}" style="width:150px;accent-color:var(--cos-accent,#2563eb)" />
+                </div>
+                <div class="tc-qd-actions">
+                    <button type="button" id="tc-qd-settings" class="tc-qd-tile">All Settings</button>
+                    <button type="button" id="tc-qd-statusbar" class="tc-qd-tile">${statusHidden ? "Show Status Bar" : "Hide Status Bar"}</button>
+                    <button type="button" id="tc-qd-repair" class="tc-qd-tile">Repair Vencord</button>
+                    <button type="button" id="tc-qd-reload" class="tc-qd-tile">Reload Discord</button>
+                </div>
+            `;
+
+            drawer.querySelectorAll("[data-theme]").forEach(btn => {
+                btn.onclick = () => {
+                    savePatch({ themeStyle: btn.getAttribute("data-theme") });
+                    renderQuickDrawer();
+                };
+            });
+
+            const swWrap = drawer.querySelector("#tc-qd-swatches");
+            ACCENTS.forEach(acc => {
+                const sw = document.createElement("button");
+                sw.type = "button";
+                sw.className = "tuffcord-swatch";
+                sw.style.background = acc.color;
+                sw.setAttribute("data-active", String((s.colorOsAccent || "aurora-blue") === acc.id));
+                sw.onclick = () => {
+                    savePatch({ colorOsAccent: acc.id, themeStyle: "coloros17" });
+                    renderQuickDrawer();
+                };
+                swWrap.appendChild(sw);
+            });
+
+            const boostInput = drawer.querySelector("#tc-qd-boost");
+            boostInput.oninput = () => {
+                const val = Number(boostInput.value);
+                drawer.querySelector("#tc-qd-boost-lbl").textContent = `${Math.round(val * 100)}%`;
+                savePatch({ micBoost: val });
+            };
+
+            drawer.querySelector("#tc-qd-close").onclick = closeDrawer;
+            drawer.querySelector("#tc-qd-settings").onclick = () => {
+                closeDrawer();
+                window.__tuffcordOpenSettings && window.__tuffcordOpenSettings();
+            };
+            drawer.querySelector("#tc-qd-statusbar").onclick = () => {
+                if (window.tuffcordAndroid && window.tuffcordAndroid.toggleStatusBar) {
+                    window.tuffcordAndroid.toggleStatusBar();
+                    renderQuickDrawer();
+                }
+            };
+            drawer.querySelector("#tc-qd-repair").onclick = () => {
+                closeDrawer();
+                window.TuffcordNative && window.TuffcordNative.repairVencord();
+            };
+            drawer.querySelector("#tc-qd-reload").onclick = () => {
+                closeDrawer();
+                window.TuffcordNative && window.TuffcordNative.app.relaunch();
+            };
+        }
+
+        function openDrawer() {
+            renderQuickDrawer();
+            backdrop.classList.add("open");
+            drawer.classList.add("open");
+        }
+        function closeDrawer() {
+            backdrop.classList.remove("open");
+            drawer.classList.remove("open");
+        }
+
+        let startY = 0;
+        let dragged = false;
+        tab.addEventListener("touchstart", (e) => {
+            if (e.touches && e.touches[0]) {
+                startY = e.touches[0].clientY;
+                dragged = false;
+            }
+        }, { passive: true });
+        tab.addEventListener("touchmove", (e) => {
+            if (e.touches && e.touches[0] && e.touches[0].clientY - startY > 24) {
+                dragged = true;
+                openDrawer();
+            }
+        }, { passive: true });
+        tab.addEventListener("click", () => {
+            if (!dragged) openDrawer();
+        });
+
+        let drawerStartY = 0;
+        drawer.addEventListener("touchstart", (e) => {
+            if (e.touches && e.touches[0]) drawerStartY = e.touches[0].clientY;
+        }, { passive: true });
+        drawer.addEventListener("touchmove", (e) => {
+            if (e.touches && e.touches[0] && drawerStartY - e.touches[0].clientY > 40) {
+                closeDrawer();
+            }
+        }, { passive: true });
+
+        backdrop.onclick = closeDrawer;
+        document.body.appendChild(tab);
+        document.body.appendChild(backdrop);
+        document.body.appendChild(drawer);
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
         applyTheme(getSettings());
         try { localStorage.setItem("hideNag", "true"); } catch (_) {}
-        if (BOOT.platform === "android" && document.body && !document.getElementById("tuffcord-mobile-fab")) {
-            const fab = document.createElement("button");
-            fab.id = "tuffcord-mobile-fab";
-            fab.type = "button";
-            fab.textContent = "T";
-            fab.title = "Tuffcord Settings";
-            fab.onclick = () => window.__tuffcordOpenSettings && window.__tuffcordOpenSettings();
-            document.body.appendChild(fab);
-        }
+        mountAndroidPullDrawer();
         setTimeout(() => {
             try {
                 console.log("[Tuffcord] Status:", JSON.stringify({
                     href: location.href,
+                    platform: BOOT.platform,
                     hasVencord: Boolean(window.Vencord),
                     hasWebRTC: typeof RTCRtpSender !== "undefined",
                     hasColorOS17: document.documentElement.classList.contains("tuffcord-coloros17"),
@@ -132,7 +272,7 @@
         hero.innerHTML = `
             <div class="tuffcord-hero-title">
                 <span>Tuffcord</span>
-                <span class="tuffcord-badge">Pure Rust · v${BOOT.version || "1.7.2"}</span>
+                <span class="tuffcord-badge">Pure Rust${BOOT.platform === "android" ? " · Android" : ""} · v${BOOT.version || "1.8.2"}</span>
                 ${onClose ? '<button id="tuffcord-close-drawer" style="margin-left:auto;border:none;background:rgba(255,255,255,0.12);color:#fff;border-radius:999px;padding:4px 12px;cursor:pointer;font-weight:600">Close</button>' : ""}
             </div>
             <div class="tuffcord-row-desc">${BOOT.description || "Fast pure-Rust Discord client with Vencord plugins, Cloud sync, ColorOS 17 styling, and Linux screenshare fixes."}</div>
