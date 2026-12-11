@@ -267,7 +267,7 @@
                     <div class="tuffcord-hero-card" style="margin-bottom:14px;padding:16px 18px">
                         <div class="tuffcord-hero-title">
                             <span>${isLive ? "Live Screen Share Settings" : "Screen Share Setup"}</span>
-                            <span class="tuffcord-badge">ColorOS 17</span>
+                            <span class="tuffcord-badge">Liquid Glass</span>
                         </div>
                         <div class="tuffcord-row-desc">
                             ${isLive

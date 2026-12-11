@@ -132,16 +132,16 @@ pub struct TuffcordSettings {
     #[serde(default)]
     pub global_shortcuts_portal: bool,
 
-    // --- Tuffcord Design & ColorOS 17 Theme Options ---
-    /// "default" | "coloros17"
+    // --- Tuffcord Design & Liquid Glass Theme Options ---
+    /// "default" | "glass"
     #[serde(default = "default_theme_style")]
     pub theme_style: String,
     /// "aurora-blue" | "jade-emerald" | "sunset-coral" | "orchid-violet" | "titanium-silver"
-    #[serde(default = "default_coloros_accent")]
-    pub color_os_accent: String,
+    #[serde(default = "default_glass_accent")]
+    pub glass_accent: String,
     /// "subtle" | "balanced" | "vivid"
-    #[serde(default = "default_coloros_glass")]
-    pub color_os_glass_intensity: String,
+    #[serde(default = "default_glass_intensity")]
+    pub glass_intensity: String,
 
     // --- Tuffcord Screenshare Black-Line & Wayland/PipeWire Fixes ---
     /// Mitigates black horizontal/diagonal lines & DMA-BUF stride corruption on Linux Wayland/hybrid GPUs
@@ -190,12 +190,12 @@ fn default_policy() -> String {
     "default".to_string()
 }
 fn default_theme_style() -> String {
-    "coloros17".to_string()
+    "glass".to_string()
 }
-fn default_coloros_accent() -> String {
+fn default_glass_accent() -> String {
     "aurora-blue".to_string()
 }
-fn default_coloros_glass() -> String {
+fn default_glass_intensity() -> String {
     "balanced".to_string()
 }
 fn default_capture_mode() -> String {
@@ -248,8 +248,8 @@ impl Default for TuffcordSettings {
             key_binds: Vec::new(),
             global_shortcuts_portal: false,
             theme_style: default_theme_style(),
-            color_os_accent: default_coloros_accent(),
-            color_os_glass_intensity: default_coloros_glass(),
+            glass_accent: default_glass_accent(),
+            glass_intensity: default_glass_intensity(),
             screenshare_fix_black_lines: true,
             screenshare_capture_mode: default_capture_mode(),
             screenshare_align_dimensions: true,
@@ -331,7 +331,10 @@ pub struct SettingsStore {
 
 impl SettingsStore {
     pub fn load() -> Self {
-        let settings = load_json_or_default::<TuffcordSettings>(&settings_file());
+        let mut settings = load_json_or_default::<TuffcordSettings>(&settings_file());
+        if settings.theme_style != "default" {
+            settings.theme_style = "glass".to_string();
+        }
         let state = load_json_or_default::<TuffcordState>(&state_file());
         Self {
             settings: Arc::new(RwLock::new(settings)),
@@ -388,36 +391,36 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_settings_enable_screenshare_fixes_and_preserve_coloros_fields() {
+    fn default_settings_enable_screenshare_fixes_and_preserve_glass_fields() {
         let s = TuffcordSettings::default();
         assert!(s.screenshare_fix_black_lines);
         assert!(s.screenshare_align_dimensions);
         assert!(s.screenshare_safe_encoder);
-        assert_eq!(s.theme_style, "coloros17");
-        assert_eq!(s.color_os_accent, "aurora-blue");
+        assert_eq!(s.theme_style, "glass");
+        assert_eq!(s.glass_accent, "aurora-blue");
 
         let json = serde_json::to_string(&s).unwrap();
         let parsed: TuffcordSettings = serde_json::from_str(&json).unwrap();
-        assert_eq!(parsed.theme_style, "coloros17");
+        assert_eq!(parsed.theme_style, "glass");
         assert!(parsed.screenshare_fix_black_lines);
     }
 
     #[test]
-    fn roundtrips_coloros17_theme_selection() {
+    fn roundtrips_glass_theme_selection() {
         let s = TuffcordSettings {
-            theme_style: "coloros17".to_string(),
-            color_os_accent: "jade-emerald".to_string(),
-            color_os_glass_intensity: "vivid".to_string(),
+            theme_style: "glass".to_string(),
+            glass_accent: "jade-emerald".to_string(),
+            glass_intensity: "vivid".to_string(),
             ..Default::default()
         };
 
         let json = serde_json::to_value(&s).unwrap();
-        assert_eq!(json["themeStyle"], "coloros17");
-        assert_eq!(json["colorOsAccent"], "jade-emerald");
-        assert_eq!(json["colorOsGlassIntensity"], "vivid");
+        assert_eq!(json["themeStyle"], "glass");
+        assert_eq!(json["glassAccent"], "jade-emerald");
+        assert_eq!(json["glassIntensity"], "vivid");
 
         let back: TuffcordSettings = serde_json::from_value(json).unwrap();
-        assert_eq!(back.theme_style, "coloros17");
-        assert_eq!(back.color_os_accent, "jade-emerald");
+        assert_eq!(back.theme_style, "glass");
+        assert_eq!(back.glass_accent, "jade-emerald");
     }
 }

@@ -556,7 +556,7 @@ wrap_render_process_handler! {
                 }
             }
 
-            // Inject Tuffcord native bridge, screenshare fix, Vencord, and ColorOS 17 renderer
+            // Inject Tuffcord native bridge, screenshare fix, Vencord, and Liquid Glass renderer
             let store = SettingsStore::load();
             let vencord_dir = std::env::var("TUFFCORD_VENCORD_DIR")
                 .map(PathBuf::from)

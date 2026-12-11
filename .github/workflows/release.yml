@@ -47,7 +47,7 @@ jobs:
           [Desktop Entry]
           Name=Tuffcord
           GenericName=Internet Messenger
-          Comment=Fast pure-Rust Discord desktop client with Vencord, ColorOS 17 theme, and Linux screenshare fixes
+          Comment=Fast pure-Rust Discord desktop client with Vencord, Liquid Glass theme, and Linux screenshare fixes
           Exec=tuffcord %U
           Icon=dev.fluffybento.tuffcord
           Type=Application
@@ -106,13 +106,13 @@ jobs:
           Name:           tuffcord
           Version:        ${VERSION}
           Release:        1
-          Summary:        Fast pure-Rust Discord desktop client with Vencord and ColorOS 17 theming
+          Summary:        Fast pure-Rust Discord desktop client with Vencord and Liquid Glass theming
           License:        GPL-3.0-or-later
           URL:            https://github.com/FluffyBento/Tuffcord
           Requires:       gtk3, nss, alsa-lib, libdrm, mesa-libgbm, libxkbcommon, libXcomposite, libXdamage, libXrandr, libXfixes, cups-libs, at-spi2-atk
 
           %description
-          Tuffcord is a fast, standalone pure-Rust custom Discord client powered by CEF with Vencord plugin and cloud sync support, an optional ColorOS 17 theme, WebRTC voice & screensharing, low RAM usage, and Linux Wayland/PipeWire black-line fixes.
+          Tuffcord is a fast, standalone pure-Rust custom Discord client powered by CEF with Vencord plugin and cloud sync support, an optional Liquid Glass theme, WebRTC voice & screensharing, low RAM usage, and Linux Wayland/PipeWire black-line fixes.
 
           %install
           mkdir -p %{buildroot}/usr/lib64/tuffcord
@@ -207,5 +207,5 @@ jobs:
           gh release create "$TAG" release-files/* \
             --repo "${{ github.repository }}" \
             --title "Tuffcord $TAG" \
-            --notes "Standalone pure-Rust Tuffcord Desktop release (.AppImage, .rpm, Windows .exe) powered by CEF (full WebRTC voice & screen sharing), Vencord plugins & Cloud sync fix, ColorOS 17 theme, and Linux Wayland/PipeWire screenshare fixes. Android app moved to https://github.com/FluffyBento/Tuffcord-Mobile" \
+            --notes "Standalone pure-Rust Tuffcord Desktop release (.AppImage, .rpm, Windows .exe) powered by CEF (full WebRTC voice & screen sharing), Vencord plugins & Cloud sync fix, Liquid Glass theme, and Linux Wayland/PipeWire screenshare fixes. Android app moved to https://github.com/FluffyBento/Tuffcord-Mobile" \
             --latest

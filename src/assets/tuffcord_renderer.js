@@ -1,6 +1,6 @@
 /*
  * Tuffcord Renderer Integration
- * - Applies ColorOS 17 Theme live when enabled in Settings
+ * - Applies Liquid Glass Theme live when enabled in Settings
  * - Registers Tuffcord Settings inside Vencord's Settings tab (keeping Vencord Plugins & Cloud Integration)
  * - Provides standalone Settings & Diagnostics modal (Ctrl+, or Tray -> Tuffcord Settings)
  * - Connects Rust game detection & shortcuts to Discord
@@ -37,26 +37,27 @@
         const root = document.documentElement;
         if (!root) return;
 
-        // Always inject base CSS (contains both ColorOS 17 scoped rules and Tuffcord Settings card classes)
-        ensureStyleTag("tuffcord-coloros17-style", BOOT.colorOs17Css || "");
+        // Always inject base CSS (contains both Liquid Glass scoped rules and Tuffcord Settings card classes)
+        ensureStyleTag("tuffcord-glass-style", BOOT.glassCss || "");
         if (BOOT.vencordCss) {
             ensureStyleTag("tuffcord-vencord-style", BOOT.vencordCss);
         }
 
-        if (s.themeStyle === "coloros17") {
-            if (!root.classList.contains("tuffcord-coloros17")) {
-                root.classList.add("tuffcord-coloros17");
+        const isGlass = s.themeStyle !== "default";
+        if (isGlass) {
+            if (!root.classList.contains("tuffcord-glass")) {
+                root.classList.add("tuffcord-glass");
             }
-            root.setAttribute("data-tuffcord-theme", "coloros17");
+            root.setAttribute("data-tuffcord-theme", "glass");
         } else {
-            root.classList.remove("tuffcord-coloros17");
+            root.classList.remove("tuffcord-glass");
             root.removeAttribute("data-tuffcord-theme");
         }
         if (BOOT.platform) {
             root.setAttribute("data-tuffcord-platform", BOOT.platform);
         }
-        root.setAttribute("data-coloros-accent", s.colorOsAccent || "aurora-blue");
-        root.setAttribute("data-coloros-glass", s.colorOsGlassIntensity || "balanced");
+        root.setAttribute("data-tuff-accent", s.glassAccent || "aurora-blue");
+        root.setAttribute("data-tuff-glass", s.glassIntensity || "balanced");
         ensureThemeObserver(root);
     }
 
@@ -68,7 +69,7 @@
         const themeObserver = new MutationObserver(() => {
             if (applying) return;
             const s = getSettings();
-            if (s.themeStyle === "coloros17" && !root.classList.contains("tuffcord-coloros17")) {
+            if (s.themeStyle !== "default" && !root.classList.contains("tuffcord-glass")) {
                 applying = true;
                 try {
                     applyTheme(s);
@@ -116,12 +117,12 @@
                 <div class="tc-qd-section">
                     <div class="tc-qd-label">Theme Style</div>
                     <div class="tuffcord-segmented">
-                        <button type="button" class="tuffcord-seg-btn" data-theme="coloros17" data-active="${s.themeStyle === "coloros17"}">ColorOS 17</button>
-                        <button type="button" class="tuffcord-seg-btn" data-theme="default" data-active="${s.themeStyle !== "coloros17"}">Default</button>
+                        <button type="button" class="tuffcord-seg-btn" data-theme="glass" data-active="${s.themeStyle !== "default"}">Liquid Glass</button>
+                        <button type="button" class="tuffcord-seg-btn" data-theme="default" data-active="${s.themeStyle === "default"}">Default</button>
                     </div>
                 </div>
                 <div class="tc-qd-section">
-                    <div class="tc-qd-label">ColorOS Accent</div>
+                    <div class="tc-qd-label">Glass Accent</div>
                     <div class="tuffcord-swatches" id="tc-qd-swatches"></div>
                 </div>
                 <div class="tc-qd-section">
@@ -149,9 +150,9 @@
                 sw.type = "button";
                 sw.className = "tuffcord-swatch";
                 sw.style.background = acc.color;
-                sw.setAttribute("data-active", String((s.colorOsAccent || "aurora-blue") === acc.id));
+                sw.setAttribute("data-active", String((s.glassAccent || "aurora-blue") === acc.id));
                 sw.onclick = () => {
-                    savePatch({ colorOsAccent: acc.id, themeStyle: "coloros17" });
+                    savePatch({ glassAccent: acc.id, themeStyle: "glass" });
                     renderQuickDrawer();
                 };
                 swWrap.appendChild(sw);
@@ -240,7 +241,7 @@
                     platform: BOOT.platform,
                     hasVencord: Boolean(window.Vencord),
                     hasWebRTC: typeof RTCRtpSender !== "undefined",
-                    hasColorOS17: document.documentElement.classList.contains("tuffcord-coloros17"),
+                    hasGlassTheme: document.documentElement.classList.contains("tuffcord-glass"),
                     themeStyle: getSettings().themeStyle,
                     crashedText: (document.body && document.body.innerText || "").includes("Well, this is awkward")
                 }));
@@ -275,7 +276,7 @@
                 <span class="tuffcord-badge">Pure Rust${BOOT.platform === "android" ? " · Android" : ""} · v${BOOT.version || "1.8.2"}</span>
                 ${onClose ? '<button id="tuffcord-close-drawer" style="margin-left:auto;border:none;background:rgba(255,255,255,0.12);color:#fff;border-radius:999px;padding:4px 12px;cursor:pointer;font-weight:600">Close</button>' : ""}
             </div>
-            <div class="tuffcord-row-desc">${BOOT.description || "Fast pure-Rust Discord client with Vencord plugins, Cloud sync, ColorOS 17 styling, and Linux screenshare fixes."}</div>
+            <div class="tuffcord-row-desc">${BOOT.description || "Fast pure-Rust Discord client with Vencord plugins, Cloud sync, Liquid Glass styling, and Linux screenshare fixes."}</div>
             <div class="tuffcord-row-desc" style="margin-top:4px;opacity:0.9">
                 Session: <b>${gpu.sessionType || BOOT.platform || "linux"}</b> ·
                 GPUs: <b>${(gpu.vendors && gpu.vendors.length ? gpu.vendors.join(" + ") : "Detected")}</b> ·
@@ -345,25 +346,25 @@
             card.appendChild(row);
         }
 
-        // 1. Design & ColorOS 17 Theme
-        const themeCard = addGroup("Appearance & ColorOS 17 Design");
+        // 1. Design & Liquid Glass Theme
+        const themeCard = addGroup("Appearance & Liquid Glass Design");
         addSegmentedRow(
             themeCard,
             "themeStyle",
             "Interface Theme",
-            "Switch live between standard Discord and the ColorOS 17 Aquamorphic glass interface.",
+            "Switch live between standard Discord and the Liquid Glass interface.",
             [
                 { value: "default", label: "Default" },
-                { value: "coloros17", label: "ColorOS 17" }
+                { value: "glass", label: "Liquid Glass" }
             ],
-            s.themeStyle || "default"
+            s.themeStyle === "default" ? "default" : "glass"
         );
 
         const accentRow = document.createElement("div");
         accentRow.className = "tuffcord-row";
         accentRow.innerHTML = `
             <div class="tuffcord-row-info">
-                <div class="tuffcord-row-label">ColorOS 17 Accent</div>
+                <div class="tuffcord-row-label">Glass Accent</div>
                 <div class="tuffcord-row-desc">Luminous accent gradient for active channels, toggles, and buttons.</div>
             </div>
         `;
@@ -375,11 +376,11 @@
             sw.className = "tuffcord-swatch";
             sw.title = a.label;
             sw.style.background = a.color;
-            sw.setAttribute("data-active", String((s.colorOsAccent || "aurora-blue") === a.id));
+            sw.setAttribute("data-active", String((s.glassAccent || "aurora-blue") === a.id));
             sw.onclick = () => {
                 swatches.querySelectorAll("button").forEach(x => x.setAttribute("data-active", "false"));
                 sw.setAttribute("data-active", "true");
-                savePatch({ colorOsAccent: a.id });
+                savePatch({ glassAccent: a.id });
             };
             swatches.appendChild(sw);
         });
@@ -388,15 +389,15 @@
 
         addSegmentedRow(
             themeCard,
-            "colorOsGlassIntensity",
+            "glassIntensity",
             "Glass Blur Intensity",
-            "Adjusts backdrop translucency of floating ColorOS 17 panels.",
+            "Adjusts backdrop translucency of floating Liquid Glass panels.",
             [
                 { value: "subtle", label: "Subtle" },
                 { value: "balanced", label: "Balanced" },
                 { value: "vivid", label: "Vivid" }
             ],
-            s.colorOsGlassIntensity || "balanced"
+            s.glassIntensity || "balanced"
         );
 
         // 2. Screenshare Settings & Black-Line Fixes

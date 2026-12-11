@@ -33,7 +33,7 @@ pub enum OzonePlatform {
 #[command(
     name = "tuffcord",
     version,
-    about = "Tuffcord - Fast pure-Rust Discord client with Vencord, ColorOS 17 theming, and Linux screenshare fixes"
+    about = "Tuffcord - Fast pure-Rust Discord client with Vencord, Liquid Glass theming, and Linux screenshare fixes"
 )]
 pub struct CliArgs {
     /// Start the application minimized to the system tray
@@ -68,7 +68,7 @@ pub struct CliArgs {
     #[arg(long = "ozone-platform", value_enum)]
     pub ozone_platform: Option<OzonePlatform>,
 
-    /// Start directly in ColorOS 17 theme or default theme
+    /// Start directly in Liquid Glass theme or default theme
     #[arg(long = "theme")]
     pub theme: Option<String>,
 
