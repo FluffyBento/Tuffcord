@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8" />
+
+<head>
+    <title>About Tuffcord</title>
+    <style>
+        :root {
+            color-scheme: dark;
+        }
+        body {
+            margin: 0;
+            padding: 26px;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: radial-gradient(circle at 15% 10%, rgba(37, 99, 235, 0.22), transparent 45%), #0a0e17;
+            color: #f8fafc;
+            line-height: 1.5;
+        }
+        .card {
+            background: rgba(17, 24, 39, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 18px;
+            padding: 18px 20px;
+            margin-bottom: 16px;
+        }
+        h1 {
+            margin: 0 0 6px;
+            font-size: 24px;
+            letter-spacing: -0.02em;
+        }
+        h2 {
+            margin: 0 0 8px;
+            font-size: 15px;
+            color: #93c5fd;
+        }
+        p, li {
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+        a {
+            color: #38bdf8;
+        }
+        ul {
+            margin: 0;
+            padding-left: 18px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h1>Tuffcord v{{APP_VERSION}}</h1>
+        <p>{{APP_DESCRIPTION}}</p>
+    </div>
+
+    <div class="card">
+        <h2>Key Improvements</h2>
+        <ul>
+            <li>Pure Rust desktop shell (no Electron or Node.js runtime) for drastically lower RAM usage</li>
+            <li>Vencord Plugins &amp; Vencord Cloud Integration preserved</li>
+            <li>Optional ColorOS 17 Aquamorphic Glass theme &amp; accent presets in Settings</li>
+            <li>Linux Wayland/PipeWire screenshare black-line fixes &amp; linear frame sanitizer</li>
+            <li>Microphone Auto-Gain preservation &amp; real-time gain boost</li>
+            <li>Linux native, Steam, Proton, Wine &amp; Gamescope game detection</li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <h2>Links &amp; License</h2>
+        <ul>
+            <li><a href="https://github.com/FluffyBento/Tuffcord" target="_blank">Tuffcord GitHub Repository</a></li>
+            <li><a href="https://vencord.dev" target="_blank">Vencord Project</a></li>
+            <li>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.txt" target="_blank">GPL-3.0-or-later</a></li>
+        </ul>
+    </div>
+</body>

@@ -1,0 +1,38 @@
+[package]
+name = "tuffcord"
+version = "1.7.2"
+edition = "2024"
+description = "Tuffcord is a fast, pure-Rust custom Discord desktop client with Vencord plugin & cloud sync support, an optional ColorOS 17 theme, and Linux Wayland/PipeWire screenshare fixes."
+license = "GPL-3.0-or-later"
+repository = "https://github.com/FluffyBento/Tuffcord"
+homepage = "https://github.com/FluffyBento/Tuffcord"
+readme = "README.md"
+
+[dependencies]
+arboard = "3"
+clap = { version = "4", features = ["derive"] }
+dirs = "7"
+image = { version = "0.25", default-features = false, features = ["png", "webp", "ico"] }
+muda = "0.22"
+notify = "8"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tao = "0.38"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "process"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tray-icon = { version = "0.28", default-features = false, features = ["ksni", "libappindicator"] }
+url = "2"
+wry = { version = "0.58", features = ["devtools", "os-webview"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+futures-util = { version = "0.3", default-features = false }
+gtk = "0.19"
+webkit2gtk = { version = "3.1", features = ["v2_40"] }
+zbus = { version = "6.6", default-features = false, features = ["tokio"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

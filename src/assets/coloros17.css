@@ -1,0 +1,371 @@
+/*
+ * Tuffcord ColorOS 17 Theme
+ * Aquamorphic & Luminous Glass Design System for Discord + Tuffcord
+ * Activated when html.tuffcord-coloros17 is present.
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+html.tuffcord-coloros17 {
+    --cos-accent: #2563eb;
+    --cos-accent-2: #38bdf8;
+    --cos-accent-soft: rgba(37, 99, 235, 0.18);
+    --cos-accent-glow: rgba(56, 189, 248, 0.28);
+    --cos-bg-base: #0a0e17;
+    --cos-bg-panel: rgba(17, 24, 39, 0.78);
+    --cos-bg-elevated: rgba(25, 35, 54, 0.84);
+    --cos-bg-popout: rgba(15, 22, 36, 0.92);
+    --cos-border: rgba(255, 255, 255, 0.09);
+    --cos-border-top: rgba(255, 255, 255, 0.16);
+    --cos-blur: 20px;
+    --cos-radius-lg: 18px;
+    --cos-radius-md: 13px;
+    --cos-radius-sm: 10px;
+    --cos-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.tuffcord-coloros17[data-coloros-accent="jade-emerald"] {
+    --cos-accent: #059669;
+    --cos-accent-2: #34d399;
+    --cos-accent-soft: rgba(16, 185, 129, 0.18);
+    --cos-accent-glow: rgba(52, 211, 153, 0.28);
+}
+
+html.tuffcord-coloros17[data-coloros-accent="sunset-coral"] {
+    --cos-accent: #ea580c;
+    --cos-accent-2: #fb7185;
+    --cos-accent-soft: rgba(249, 115, 22, 0.18);
+    --cos-accent-glow: rgba(251, 113, 133, 0.28);
+}
+
+html.tuffcord-coloros17[data-coloros-accent="orchid-violet"] {
+    --cos-accent: #7c3aed;
+    --cos-accent-2: #c084fc;
+    --cos-accent-soft: rgba(139, 92, 246, 0.18);
+    --cos-accent-glow: rgba(192, 132, 252, 0.28);
+}
+
+html.tuffcord-coloros17[data-coloros-accent="titanium-silver"] {
+    --cos-accent: #64748b;
+    --cos-accent-2: #e2e8f0;
+    --cos-accent-soft: rgba(148, 163, 184, 0.18);
+    --cos-accent-glow: rgba(226, 232, 240, 0.24);
+}
+
+html.tuffcord-coloros17[data-coloros-glass="subtle"] {
+    --cos-blur: 10px;
+    --cos-bg-panel: rgba(17, 24, 39, 0.90);
+    --cos-bg-elevated: rgba(25, 35, 54, 0.92);
+}
+
+html.tuffcord-coloros17[data-coloros-glass="vivid"] {
+    --cos-blur: 28px;
+    --cos-bg-panel: rgba(17, 24, 39, 0.62);
+    --cos-bg-elevated: rgba(25, 35, 54, 0.68);
+}
+
+html.tuffcord-coloros17.theme-light {
+    --cos-bg-base: #eef3f9;
+    --cos-bg-panel: rgba(255, 255, 255, 0.78);
+    --cos-bg-elevated: rgba(255, 255, 255, 0.90);
+    --cos-bg-popout: rgba(255, 255, 255, 0.95);
+    --cos-border: rgba(15, 23, 42, 0.09);
+    --cos-border-top: rgba(255, 255, 255, 0.95);
+}
+
+html.tuffcord-coloros17 body,
+html.tuffcord-coloros17 [class*="appMount_"] {
+    background:
+        radial-gradient(circle at 12% 10%, var(--cos-accent-soft), transparent 42%),
+        radial-gradient(circle at 88% 85%, rgba(56, 189, 248, 0.10), transparent 45%),
+        var(--cos-bg-base) !important;
+}
+
+/* Override Discord surface variables cleanly for cohesive Aquamorphic layers */
+html.tuffcord-coloros17 {
+    --background-base-lowest: transparent;
+    --background-base-low: var(--cos-bg-panel);
+    --background-base-lower: var(--cos-bg-panel);
+    --background-primary: var(--cos-bg-panel);
+    --background-secondary: var(--cos-bg-panel);
+    --background-secondary-alt: var(--cos-bg-elevated);
+    --background-tertiary: transparent;
+    --background-floating: var(--cos-bg-popout);
+    --brand-experiment: var(--cos-accent);
+    --brand-500: var(--cos-accent);
+    --brand-560: var(--cos-accent-2);
+}
+
+/* Floating ColorOS 17 panels for server rail, sidebar, chat, and member list */
+html.tuffcord-coloros17 nav[class*="guilds_"],
+html.tuffcord-coloros17 div[class*="sidebar_"],
+html.tuffcord-coloros17 main[class*="chatContent_"],
+html.tuffcord-coloros17 aside[class*="membersWrap_"],
+html.tuffcord-coloros17 div[class*="container_"][class*="base_"] > div[class*="content_"] > div[class*="sidebar_"] {
+    background: var(--cos-bg-panel) !important;
+    backdrop-filter: blur(var(--cos-blur)) saturate(165%);
+    -webkit-backdrop-filter: blur(var(--cos-blur)) saturate(165%);
+    border: 1px solid var(--cos-border);
+    border-top-color: var(--cos-border-top);
+    border-radius: var(--cos-radius-lg) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+    margin: 6px;
+}
+
+html.tuffcord-coloros17 nav[class*="guilds_"] {
+    margin-right: 2px;
+}
+
+/* Squircle server icons */
+html.tuffcord-coloros17 div[class*="wrapper_"] foreignObject {
+    border-radius: 16px !important;
+    transition: border-radius 240ms var(--cos-ease), transform 240ms var(--cos-ease);
+}
+
+html.tuffcord-coloros17 div[class*="listItem_"]:hover foreignObject {
+    transform: translateY(-1px) scale(1.03);
+}
+
+/* Pill-shaped active channels & DM rows */
+html.tuffcord-coloros17 a[class*="link_"],
+html.tuffcord-coloros17 div[class*="interactive_"] {
+    border-radius: var(--cos-radius-sm) !important;
+    transition: background-color 180ms var(--cos-ease), transform 180ms var(--cos-ease);
+}
+
+html.tuffcord-coloros17 div[class*="modeSelected_"] a[class*="link_"],
+html.tuffcord-coloros17 a[class*="selected_"] {
+    background: linear-gradient(135deg, var(--cos-accent-soft), rgba(255, 255, 255, 0.06)) !important;
+    box-shadow: inset 0 0 0 1px var(--cos-border-top);
+}
+
+/* Floating translucent chat composer */
+html.tuffcord-coloros17 form[class*="form_"] div[class*="scrollableContainer_"] {
+    background: var(--cos-bg-elevated) !important;
+    border: 1px solid var(--cos-border);
+    border-top-color: var(--cos-border-top);
+    border-radius: 16px !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+}
+
+/* Elevated ColorOS modals, popouts & context menus */
+html.tuffcord-coloros17 div[class*="menu_"],
+html.tuffcord-coloros17 div[class*="popout_"],
+html.tuffcord-coloros17 div[class*="root_"][role="dialog"],
+html.tuffcord-coloros17 div[class*="userPopoutOuter_"] {
+    background: var(--cos-bg-popout) !important;
+    backdrop-filter: blur(26px) saturate(180%);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    border: 1px solid var(--cos-border) !important;
+    border-top-color: var(--cos-border-top) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42) !important;
+}
+
+/* Luminous primary buttons */
+html.tuffcord-coloros17 button[class*="lookFilled_"][class*="colorBrand_"] {
+    background: linear-gradient(135deg, var(--cos-accent), var(--cos-accent-2)) !important;
+    border-radius: 12px !important;
+    border: none !important;
+    box-shadow: 0 6px 18px var(--cos-accent-glow);
+    transition: transform 180ms var(--cos-ease), filter 180ms var(--cos-ease) !important;
+}
+
+html.tuffcord-coloros17 button[class*="lookFilled_"][class*="colorBrand_"]:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+}
+
+/* Tuffcord Settings UI (works in both Default & ColorOS 17 modes, enhanced in ColorOS 17) */
+.tuffcord-settings-root {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 8px 4px 28px;
+}
+
+.tuffcord-hero-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+    padding: 20px 22px;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.22), rgba(56, 189, 248, 0.10));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(18px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tuffcord-hero-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--header-primary, #fff);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.tuffcord-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.2);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #bae6fd;
+}
+
+.tuffcord-card-group {
+    border-radius: 18px;
+    padding: 16px 18px;
+    background: var(--cos-bg-elevated, rgba(255, 255, 255, 0.04));
+    border: 1px solid var(--cos-border, rgba(255, 255, 255, 0.08));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.tuffcord-group-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted, #94a3b8);
+    margin: 0;
+}
+
+.tuffcord-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.tuffcord-row-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.tuffcord-row-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--header-primary, #f8fafc);
+}
+
+.tuffcord-row-desc {
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--text-muted, #94a3b8);
+}
+
+.tuffcord-segmented {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    gap: 4px;
+}
+
+.tuffcord-seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-normal, #cbd5e1);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tuffcord-seg-btn[data-active="true"] {
+    background: linear-gradient(135deg, var(--cos-accent, #2563eb), var(--cos-accent-2, #38bdf8));
+    color: #ffffff;
+    box-shadow: 0 4px 12px var(--cos-accent-glow, rgba(37, 99, 235, 0.35));
+}
+
+.tuffcord-swatches {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.tuffcord-swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 160ms ease;
+}
+
+.tuffcord-swatch:hover {
+    transform: scale(1.12);
+}
+
+.tuffcord-swatch[data-active="true"] {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 2px var(--cos-accent, #2563eb);
+}
+
+.tuffcord-switch {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.35);
+    border: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tuffcord-switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tuffcord-switch[data-checked="true"] {
+    background: linear-gradient(135deg, var(--cos-accent, #2563eb), var(--cos-accent-2, #38bdf8));
+}
+
+.tuffcord-switch[data-checked="true"]::after {
+    transform: translateX(20px);
+}
+
+.tuffcord-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(5, 8, 15, 0.62);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.tuffcord-drawer-panel {
+    width: min(720px, 94vw);
+    max-height: 86vh;
+    overflow-y: auto;
+    border-radius: 22px;
+    padding: 22px 24px;
+    background: rgba(15, 22, 36, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    color: #f8fafc;
+}
