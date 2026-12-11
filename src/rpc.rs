@@ -6,6 +6,7 @@
 
 use crate::constants::{data_dir, user_agent};
 use serde::{Deserialize, Serialize};
+#[cfg(unix)]
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs;

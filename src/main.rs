@@ -178,7 +178,7 @@ fn main() {
     #[cfg(target_os = "linux")]
     let gpu = linux::gpu::diagnose_gpu_environment(&settings, &cli);
     #[cfg(not(target_os = "linux"))]
-    let gpu = Default::default();
+    let gpu = gpu_info::GpuDiagnostics::default();
 
     let rt = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
