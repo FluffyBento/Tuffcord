@@ -142,6 +142,9 @@ pub struct TuffcordSettings {
     /// "subtle" | "balanced" | "vivid"
     #[serde(default = "default_glass_intensity")]
     pub glass_intensity: String,
+    /// When true, replaces Discord's canvas with the translucent aurora background; when false, keeps the native/custom theme background while keeping Liquid Glass panels
+    #[serde(default = "default_true")]
+    pub glass_background: bool,
 
     // --- Tuffcord Screenshare Black-Line & Wayland/PipeWire Fixes ---
     /// Mitigates black horizontal/diagonal lines & DMA-BUF stride corruption on Linux Wayland/hybrid GPUs
@@ -250,6 +253,7 @@ impl Default for TuffcordSettings {
             theme_style: default_theme_style(),
             glass_accent: default_glass_accent(),
             glass_intensity: default_glass_intensity(),
+            glass_background: true,
             screenshare_fix_black_lines: true,
             screenshare_capture_mode: default_capture_mode(),
             screenshare_align_dimensions: true,

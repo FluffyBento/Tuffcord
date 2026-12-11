@@ -24,7 +24,13 @@ html.tuffcord-glass {
     --cos-radius-sm: 10px;
     --cos-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* Legacy + 2025/2026 Visual Refresh Discord Surface Tokens */
+    --brand-experiment: var(--cos-accent) !important;
+    --brand-500: var(--cos-accent) !important;
+    --brand-560: var(--cos-accent-2) !important;
+}
+
+/* Override Discord surface backgrounds only when Liquid Glass Background is enabled */
+html.tuffcord-glass:not([data-tuff-bg="native"]) {
     --background-base-lowest: transparent !important;
     --background-base-low: transparent !important;
     --background-base-lower: transparent !important;
@@ -48,9 +54,16 @@ html.tuffcord-glass {
     --scrollbar-auto-thumb: rgba(255, 255, 255, 0.16) !important;
     --scrollbar-thin-track: transparent !important;
     --scrollbar-auto-track: transparent !important;
-    --brand-experiment: var(--cos-accent) !important;
-    --brand-500: var(--cos-accent) !important;
-    --brand-560: var(--cos-accent-2) !important;
+}
+
+/* When keeping default/custom Discord background, keep frosted panels transparent to let user background show through */
+html.tuffcord-glass[data-tuff-bg="native"] {
+    --cos-bg-panel: color-mix(in srgb, var(--background-primary, transparent) 54%, transparent);
+    --cos-bg-sidebar: color-mix(in srgb, var(--background-secondary, transparent) 62%, transparent);
+    --cos-bg-elevated: color-mix(in srgb, var(--background-secondary-alt, rgba(128, 128, 128, 0.18)) 74%, transparent);
+    --cos-bg-popout: var(--background-floating, rgba(18, 20, 26, 0.90));
+    --cos-bg-header: rgba(255, 255, 255, 0.04);
+    --cos-bg-members: rgba(255, 255, 255, 0.03);
 }
 
 html.tuffcord-glass[data-tuff-accent="jade-emerald"] {
@@ -106,10 +119,10 @@ html.tuffcord-glass.theme-light {
 }
 
 /* Signature Liquid Glass Luminous Aurora Canvas behind translucent glass shells */
-html.tuffcord-glass body,
-html.tuffcord-glass #app-mount,
-html.tuffcord-glass [class*="appMount_"],
-html.tuffcord-glass [class*="app_"] {
+html.tuffcord-glass:not([data-tuff-bg="native"]) body,
+html.tuffcord-glass:not([data-tuff-bg="native"]) #app-mount,
+html.tuffcord-glass:not([data-tuff-bg="native"]) [class*="appMount_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) [class*="app_"] {
     background:
         radial-gradient(ellipse 68% 54% at 10% 8%, var(--cos-accent-soft), transparent 62%),
         radial-gradient(ellipse 58% 52% at 90% 90%, var(--cos-accent-glow), transparent 60%),
@@ -118,24 +131,24 @@ html.tuffcord-glass [class*="app_"] {
 }
 
 /* Clear opaque inner wrappers so every glass card reveals the aurora canvas uniformly */
-html.tuffcord-glass [class*="bg_"],
-html.tuffcord-glass [class*="layers_"],
-html.tuffcord-glass [class*="layer_"],
-html.tuffcord-glass [class*="base_"],
-html.tuffcord-glass [class*="bar_"],
-html.tuffcord-glass [class*="content_"],
-html.tuffcord-glass [class*="sidebar_"],
-html.tuffcord-glass [class*="sidebarList_"] > *,
-html.tuffcord-glass [class*="sidebarList_"] [class*="scroller_"],
-html.tuffcord-glass nav[class*="privateChannels_"] [class*="scroller_"],
-html.tuffcord-glass nav[class*="guilds_"] [class*="scroller_"],
-html.tuffcord-glass [class*="chat_"],
-html.tuffcord-glass main[class*="chatContent_"],
-html.tuffcord-glass main[class*="chatContent_"] [class*="scroller_"],
-html.tuffcord-glass [class*="peopleColumn_"],
-html.tuffcord-glass [class*="nowPlayingColumn_"],
-html.tuffcord-glass [class*="tabBody_"],
-html.tuffcord-glass [class*="panels_"] > div {
+html.tuffcord-glass:not([data-tuff-bg="native"]) [class*="bg_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) [class*="layers_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) [class*="layer_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) [class*="base_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) [class*="bar_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) [class*="content_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) [class*="sidebar_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) [class*="sidebarList_"] > *,
+html.tuffcord-glass:not([data-tuff-bg="native"]) [class*="sidebarList_"] [class*="scroller_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) nav[class*="privateChannels_"] [class*="scroller_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) nav[class*="guilds_"] [class*="scroller_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) [class*="chat_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) main[class*="chatContent_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) main[class*="chatContent_"] [class*="scroller_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) [class*="peopleColumn_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) [class*="nowPlayingColumn_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) [class*="tabBody_"],
+html.tuffcord-glass:not([data-tuff-bg="native"]) [class*="panels_"] > div {
     background: transparent !important;
     background-color: transparent !important;
 }
@@ -227,7 +240,7 @@ html.tuffcord-glass [class*="page_"] {
 /* Channel / Friends Header Bar sits cleanly inside page_ with zero double borders */
 html.tuffcord-glass section[class*="title_"][class*="container_"],
 html.tuffcord-glass [class*="chat_"] > section[class*="title_"] {
-    background: rgba(20, 30, 52, 0.38) !important;
+    background: var(--cos-bg-header, rgba(20, 30, 52, 0.38)) !important;
     backdrop-filter: blur(14px) saturate(175%) !important;
     -webkit-backdrop-filter: blur(14px) saturate(175%) !important;
     border-bottom: 1px solid var(--cos-border) !important;
@@ -240,7 +253,7 @@ html.tuffcord-glass [class*="chat_"] > section[class*="title_"] {
 html.tuffcord-glass aside[class*="membersWrap_"],
 html.tuffcord-glass div[class*="members_"],
 html.tuffcord-glass [class*="nowPlayingColumn_"] {
-    background: rgba(11, 17, 32, 0.36) !important;
+    background: var(--cos-bg-members, rgba(11, 17, 32, 0.36)) !important;
     border-left: 1px solid var(--cos-border) !important;
 }
 

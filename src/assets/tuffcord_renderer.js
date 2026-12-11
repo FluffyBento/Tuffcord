@@ -58,6 +58,7 @@
         }
         root.setAttribute("data-tuff-accent", s.glassAccent || "aurora-blue");
         root.setAttribute("data-tuff-glass", s.glassIntensity || "balanced");
+        root.setAttribute("data-tuff-bg", s.glassBackground === false ? "native" : "glass");
         ensureThemeObserver(root);
     }
 
@@ -130,6 +131,7 @@
                     <input id="tc-qd-boost" type="range" min="1.0" max="3.0" step="0.1" value="${curBoost}" style="width:150px;accent-color:var(--cos-accent,#2563eb)" />
                 </div>
                 <div class="tc-qd-actions">
+                    <button type="button" id="tc-qd-bg" class="tc-qd-tile">${s.glassBackground === false ? "Default BG" : "Glass BG"}</button>
                     <button type="button" id="tc-qd-settings" class="tc-qd-tile">All Settings</button>
                     <button type="button" id="tc-qd-statusbar" class="tc-qd-tile">${statusHidden ? "Show Status Bar" : "Hide Status Bar"}</button>
                     <button type="button" id="tc-qd-repair" class="tc-qd-tile">Repair Vencord</button>
@@ -166,6 +168,10 @@
             };
 
             drawer.querySelector("#tc-qd-close").onclick = closeDrawer;
+            drawer.querySelector("#tc-qd-bg").onclick = () => {
+                savePatch({ glassBackground: s.glassBackground === false });
+                renderQuickDrawer();
+            };
             drawer.querySelector("#tc-qd-settings").onclick = () => {
                 closeDrawer();
                 window.__tuffcordOpenSettings && window.__tuffcordOpenSettings();
@@ -398,6 +404,13 @@
                 { value: "vivid", label: "Vivid" }
             ],
             s.glassIntensity || "balanced"
+        );
+        addSwitchRow(
+            themeCard,
+            "glassBackground",
+            "Use Liquid Glass Background",
+            "Disable to keep your normal Discord or custom theme background while retaining the Liquid Glass panels and styling.",
+            s.glassBackground !== false
         );
 
         // 2. Screenshare Settings & Black-Line Fixes
