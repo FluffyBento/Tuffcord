@@ -6,23 +6,29 @@
 
 mod cli;
 mod constants;
+mod gpu_info;
 mod ipc;
 #[cfg(target_os = "linux")]
 mod linux;
 mod rpc;
 mod settings;
+mod tray;
 mod vencord;
 mod window;
 
 use clap::Parser;
 use cli::CliArgs;
-use constants::{browser_user_agent, is_shortcut_action_valid, socket_path, APP_ID, APP_NAME, APP_VERSION};
+use constants::{browser_user_agent, is_shortcut_action_valid, socket_path, APP_NAME, APP_VERSION};
+#[cfg(target_os = "linux")]
+use constants::APP_ID;
 use ipc::{AppCommand, IpcState};
 use rpc::RpcService;
 use settings::{SettingsStore, WindowBounds};
 use std::collections::HashMap;
 use std::fs;
+#[cfg(unix)]
 use std::io::{BufRead, BufReader, Write};
+#[cfg(unix)]
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::sync::{Arc, RwLock};
 use tao::event::{Event, WindowEvent};
@@ -34,12 +40,20 @@ use url::Url;
 use window::{create_main_window, discord_branch_url, open_about_window};
 
 fn send_socket_command(cmd: &str) -> bool {
-    let sock = socket_path();
-    let Ok(mut stream) = UnixStream::connect(&sock) else {
-        return false;
-    };
-    let _ = writeln!(stream, "{cmd}");
-    true
+    #[cfg(unix)]
+    {
+        let sock = socket_path();
+        let Ok(mut stream) = UnixStream::connect(&sock) else {
+            return false;
+        };
+        let _ = writeln!(stream, "{cmd}");
+        true
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = cmd;
+        false
+    }
 }
 
 fn deep_link_path(uri: Option<&str>) -> Option<String> {
@@ -52,39 +66,44 @@ fn deep_link_path(uri: Option<&str>) -> Option<String> {
 }
 
 fn spawn_socket_server(proxy: EventLoopProxy<AppCommand>) {
-    let sock = socket_path();
-    if let Some(parent) = sock.parent() {
-        let _ = fs::create_dir_all(parent);
-    }
-    if sock.exists() {
-        let _ = fs::remove_file(&sock);
-    }
+    #[cfg(unix)]
+    {
+        let sock = socket_path();
+        if let Some(parent) = sock.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        if sock.exists() {
+            let _ = fs::remove_file(&sock);
+        }
 
-    let Ok(listener) = UnixListener::bind(&sock) else {
-        warn!("Failed to bind Tuffcord control socket at {}", sock.display());
-        return;
-    };
+        let Ok(listener) = UnixListener::bind(&sock) else {
+            warn!("Failed to bind Tuffcord control socket at {}", sock.display());
+            return;
+        };
 
-    std::thread::spawn(move || {
-        for stream in listener.incoming().flatten() {
-            let reader = BufReader::new(stream);
-            for line in reader.lines().map_while(Result::ok) {
-                let trimmed = line.trim();
-                if let Some(action) = trimmed.strip_prefix("run-shortcut ") {
-                    if is_shortcut_action_valid(action) {
-                        let _ = proxy.send_event(AppCommand::RunShortcut(action.to_string()));
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let reader = BufReader::new(stream);
+                for line in reader.lines().map_while(Result::ok) {
+                    let trimmed = line.trim();
+                    if let Some(action) = trimmed.strip_prefix("run-shortcut ") {
+                        if is_shortcut_action_valid(action) {
+                            let _ = proxy.send_event(AppCommand::RunShortcut(action.to_string()));
+                        }
+                    } else if let Some(url) = trimmed.strip_prefix("deep-link ") {
+                        if let Some(path) = deep_link_path(Some(url)) {
+                            let _ = proxy.send_event(AppCommand::Navigate(path));
+                        }
+                        let _ = proxy.send_event(AppCommand::Focus);
+                    } else if trimmed == "focus" {
+                        let _ = proxy.send_event(AppCommand::Focus);
                     }
-                } else if let Some(url) = trimmed.strip_prefix("deep-link ") {
-                    if let Some(path) = deep_link_path(Some(url)) {
-                        let _ = proxy.send_event(AppCommand::Navigate(path));
-                    }
-                    let _ = proxy.send_event(AppCommand::Focus);
-                } else if trimmed == "focus" {
-                    let _ = proxy.send_event(AppCommand::Focus);
                 }
             }
-        }
-    });
+        });
+    }
+    #[cfg(not(unix))]
+    let _ = proxy;
 }
 
 fn main() {
@@ -215,9 +234,8 @@ fn main() {
     )
     .expect("Failed to create Tuffcord main window");
 
-    #[cfg(target_os = "linux")]
     let _tray_guard = if settings.tray {
-        linux::tray::create_tray(proxy.clone())
+        tray::create_tray(proxy.clone())
     } else {
         None
     };

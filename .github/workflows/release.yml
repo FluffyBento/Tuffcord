@@ -1,0 +1,173 @@
+name: Release Tuffcord
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.7.2)"
+        required: true
+        default: "v1.7.2"
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build & packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev rpm librsvg2-bin file
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Run tests
+        run: cargo test
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Package AppImage and RPM
+        shell: bash
+        run: |
+          VERSION=$(grep '^version =' Cargo.toml | head -n1 | cut -d'"' -f2)
+          mkdir -p artifacts
+
+          # Desktop file & icon
+          cat > dev.fluffybento.tuffcord.desktop << 'EOF'
+          [Desktop Entry]
+          Name=Tuffcord
+          GenericName=Internet Messenger
+          Comment=Fast pure-Rust Discord desktop client with Vencord, ColorOS 17 theme, and Linux screenshare fixes
+          Exec=tuffcord %U
+          Icon=dev.fluffybento.tuffcord
+          Type=Application
+          Terminal=false
+          Categories=Network;InstantMessaging;Chat;
+          Keywords=discord;vencord;tuffcord;rust;chat;
+          MimeType=x-scheme-handler/discord;
+          StartupWMClass=tuffcord
+          EOF
+
+          rsvg-convert -w 256 -h 256 build/icon.svg -o dev.fluffybento.tuffcord.png
+
+          # 1. Build AppImage
+          mkdir -p AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps AppDir/usr/share/icons/hicolor/scalable/apps
+          cp target/release/tuffcord AppDir/usr/bin/tuffcord
+          chmod +x AppDir/usr/bin/tuffcord
+          cp dev.fluffybento.tuffcord.desktop AppDir/dev.fluffybento.tuffcord.desktop
+          cp dev.fluffybento.tuffcord.desktop AppDir/usr/share/applications/dev.fluffybento.tuffcord.desktop
+          cp dev.fluffybento.tuffcord.png AppDir/dev.fluffybento.tuffcord.png
+          cp dev.fluffybento.tuffcord.png AppDir/usr/share/icons/hicolor/256x256/apps/dev.fluffybento.tuffcord.png
+          cp build/icon.svg AppDir/usr/share/icons/hicolor/scalable/apps/dev.fluffybento.tuffcord.svg
+
+          cat > AppDir/AppRun << 'EOF'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "$HERE/usr/bin/tuffcord" "$@"
+          EOF
+          chmod +x AppDir/AppRun
+
+          curl -fsSL -o appimagetool.AppImage "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x appimagetool.AppImage
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool.AppImage --no-appstream AppDir "artifacts/Tuffcord-${VERSION}-x86_64.AppImage"
+
+          # 2. Build RPM
+          mkdir -p rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+          cat > rpmbuild/SPECS/tuffcord.spec << EOF
+          %global debug_package %{nil}
+          %define _build_id_links none
+
+          Name:           tuffcord
+          Version:        ${VERSION}
+          Release:        1
+          Summary:        Fast pure-Rust Discord desktop client with Vencord and ColorOS 17 theming
+          License:        GPL-3.0-or-later
+          URL:            https://github.com/FluffyBento/Tuffcord
+          Requires:       gtk3, webkit2gtk4.1
+
+          %description
+          Tuffcord is a fast, standalone pure-Rust custom Discord client with Vencord plugin and cloud sync support, an optional ColorOS 17 theme, low RAM usage, and Linux Wayland/PipeWire screenshare fixes.
+
+          %install
+          mkdir -p %{buildroot}/usr/bin
+          mkdir -p %{buildroot}/usr/share/applications
+          mkdir -p %{buildroot}/usr/share/icons/hicolor/256x256/apps
+          mkdir -p %{buildroot}/usr/share/icons/hicolor/scalable/apps
+          install -m 0755 %{_sourcedir}/tuffcord %{buildroot}/usr/bin/tuffcord
+          install -m 0644 %{_sourcedir}/dev.fluffybento.tuffcord.desktop %{buildroot}/usr/share/applications/dev.fluffybento.tuffcord.desktop
+          install -m 0644 %{_sourcedir}/dev.fluffybento.tuffcord.png %{buildroot}/usr/share/icons/hicolor/256x256/apps/dev.fluffybento.tuffcord.png
+          install -m 0644 %{_sourcedir}/dev.fluffybento.tuffcord.svg %{buildroot}/usr/share/icons/hicolor/scalable/apps/dev.fluffybento.tuffcord.svg
+
+          %files
+          /usr/bin/tuffcord
+          /usr/share/applications/dev.fluffybento.tuffcord.desktop
+          /usr/share/icons/hicolor/256x256/apps/dev.fluffybento.tuffcord.png
+          /usr/share/icons/hicolor/scalable/apps/dev.fluffybento.tuffcord.svg
+          EOF
+
+          cp target/release/tuffcord rpmbuild/SOURCES/tuffcord
+          cp dev.fluffybento.tuffcord.desktop rpmbuild/SOURCES/dev.fluffybento.tuffcord.desktop
+          cp dev.fluffybento.tuffcord.png rpmbuild/SOURCES/dev.fluffybento.tuffcord.png
+          cp build/icon.svg rpmbuild/SOURCES/dev.fluffybento.tuffcord.svg
+
+          rpmbuild --define "_topdir $(pwd)/rpmbuild" --target x86_64 -bb rpmbuild/SPECS/tuffcord.spec
+          cp rpmbuild/RPMS/x86_64/*.rpm "artifacts/Tuffcord-${VERSION}-1.x86_64.rpm"
+          ls -lh artifacts/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-artifacts
+          path: artifacts/*
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install NASM for rustls
+        run: choco install nasm -y
+
+      - name: Build Windows release executable
+        shell: pwsh
+        run: |
+          $env:PATH += ";C:\Program Files\NASM"
+          cargo build --release
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          Copy-Item target\release\tuffcord.exe "artifacts\Tuffcord-$version-windows-x86_64.exe"
+          Get-ChildItem artifacts
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-artifacts
+          path: artifacts/*
+
+  publish-release:
+    needs: [build-linux, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          ls -lh release-files/
+          gh release create "$TAG" release-files/* \
+            --repo "${{ github.repository }}" \
+            --title "Tuffcord $TAG" \
+            --notes "Standalone pure-Rust Tuffcord release with Vencord plugins & Cloud sync, ColorOS 17 theme option, and Linux Wayland/PipeWire screenshare fixes." \
+            --latest

@@ -6,24 +6,11 @@
 
 use crate::cli::{CliArgs, OzonePlatform};
 use crate::constants::is_wayland;
+use crate::gpu_info::GpuDiagnostics;
 use crate::settings::TuffcordSettings;
-use serde::Serialize;
 use std::collections::BTreeSet;
 use std::fs;
 use tracing::info;
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct GpuDiagnostics {
-    pub session_type: String,
-    pub desktop: String,
-    pub vendors: Vec<String>,
-    pub is_hybrid_gpu: bool,
-    pub dmabuf_sink_disabled: bool,
-    pub videoconvert_scale_forced: bool,
-    pub dmabuf_renderer_disabled: bool,
-    pub safe_software_encoder_forced: bool,
-}
 
 pub fn detect_gpu_vendors() -> Vec<String> {
     let mut vendors = BTreeSet::new();

@@ -1,6 +1,5 @@
 /*
- * Tuffcord, a pure-Rust Discord desktop client built on Vesktop & Vencord
- * Copyright (c) 2023 Vendicated, Vesktop & Tuffcord contributors
+ * Tuffcord System Tray (Cross-platform)
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
@@ -13,7 +12,7 @@ use tracing::warn;
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
 fn load_tray_icon() -> Option<Icon> {
-    let bytes = include_bytes!("../../static/tray/tray.png");
+    let bytes = include_bytes!("../static/tray/tray.png");
     let img = image::load_from_memory(bytes).ok()?.into_rgba8();
     let (width, height) = img.dimensions();
     Icon::from_rgba(img.into_raw(), width, height).ok()

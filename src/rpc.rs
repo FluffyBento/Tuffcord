@@ -9,12 +9,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs;
+#[cfg(unix)]
 use std::path::PathBuf;
 use std::sync::Arc;
+#[cfg(unix)]
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
+#[cfg(unix)]
 use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::{mpsc, RwLock};
-use tracing::{debug, warn};
+use tracing::debug;
+#[cfg(unix)]
+use tracing::warn;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -63,12 +68,15 @@ impl RpcService {
             loader_service.run_game_detection_loop().await;
         });
 
+        #[cfg(unix)]
         if enable_rpc {
             let ipc_service = service.clone();
             tokio::spawn(async move {
                 ipc_service.run_ipc_server().await;
             });
         }
+        #[cfg(not(unix))]
+        let _ = enable_rpc;
 
         service
     }
@@ -143,6 +151,7 @@ impl RpcService {
         }
     }
 
+    #[cfg(unix)]
     async fn run_ipc_server(&self) {
         let base_dir = std::env::var_os("XDG_RUNTIME_DIR")
             .map(PathBuf::from)
@@ -178,6 +187,7 @@ impl RpcService {
     }
 }
 
+#[cfg(unix)]
 async fn handle_rpc_client(mut stream: UnixStream, renderer_tx: mpsc::UnboundedSender<String>) {
     let mut header = [0u8; 8];
     while stream.read_exact(&mut header).await.is_ok() {
@@ -239,6 +249,7 @@ async fn handle_rpc_client(mut stream: UnixStream, renderer_tx: mpsc::UnboundedS
     }
 }
 
+#[cfg(unix)]
 async fn write_rpc_frame(stream: &mut UnixStream, opcode: u32, payload: &Value) -> std::io::Result<()> {
     let body = serde_json::to_vec(payload)?;
     let mut frame = Vec::with_capacity(8 + body.len());

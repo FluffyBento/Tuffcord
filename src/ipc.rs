@@ -8,7 +8,8 @@ use crate::constants::{
     data_dir, socket_path, vencord_quickcss_file, vencord_settings_dir, vencord_themes_dir,
     APP_DESCRIPTION, APP_VERSION,
 };
-use crate::linux::gpu::GpuDiagnostics;
+use crate::gpu_info::GpuDiagnostics;
+#[cfg(target_os = "linux")]
 use crate::linux::{autostart, dbus, virtmic};
 use crate::rpc::RpcService;
 use crate::settings::{SettingsStore, TuffcordSettings};
@@ -80,6 +81,11 @@ impl IpcState {
             serde_json::from_str(&vencord::read_vencord_settings_json()).unwrap_or(json!({}));
         let vencord_css = vencord::read_vencord_renderer_css(vencord_dir);
 
+        #[cfg(target_os = "linux")]
+        let autostart_enabled = autostart::is_enabled(&self.store);
+        #[cfg(not(target_os = "linux"))]
+        let autostart_enabled = false;
+
         BootstrapPayload {
             version: APP_VERSION.to_string(),
             description: APP_DESCRIPTION.to_string(),
@@ -90,7 +96,7 @@ impl IpcState {
             themes: vencord::list_themes(),
             vencord_css,
             color_os17_css: include_str!("assets/coloros17.css").to_string(),
-            autostart_enabled: autostart::is_enabled(&self.store),
+            autostart_enabled,
             keybind_socket_path: socket_path().to_string_lossy().to_string(),
             gpu: self.gpu.clone(),
         }
@@ -230,38 +236,73 @@ impl IpcState {
                 Ok(Value::Null)
             }
             "AutostartEnable" => {
-                autostart::enable(&self.store)
-                    .await
-                    .map_err(|e| e.to_string())?;
+                #[cfg(target_os = "linux")]
+                {
+                    autostart::enable(&self.store)
+                        .await
+                        .map_err(|e| e.to_string())?;
+                }
                 Ok(Value::Null)
             }
             "AutostartDisable" => {
-                autostart::disable(&self.store)
-                    .await
-                    .map_err(|e| e.to_string())?;
+                #[cfg(target_os = "linux")]
+                {
+                    autostart::disable(&self.store)
+                        .await
+                        .map_err(|e| e.to_string())?;
+                }
                 Ok(Value::Null)
             }
             "VirtmicList" => {
-                let granular = self.store.get_settings().audio.granular_select;
-                let res = virtmic::list_targets(granular);
-                serde_json::to_value(res).map_err(|e| e.to_string())
+                #[cfg(target_os = "linux")]
+                {
+                    let granular = self.store.get_settings().audio.granular_select;
+                    let res = virtmic::list_targets(granular);
+                    serde_json::to_value(res).map_err(|e| e.to_string())
+                }
+                #[cfg(not(target_os = "linux"))]
+                Ok(json!({ "ok": false, "targets": [], "hasPipewirePulse": false, "isGlibCxxOutdated": false }))
             }
             "VirtmicStart" => {
-                let include: Vec<HashMap<String, String>> =
-                    serde_json::from_value(args).unwrap_or_default();
-                let audio_cfg = self.store.get_settings().audio;
-                let ok = virtmic::start(include, Vec::new(), false, &audio_cfg);
-                Ok(Value::Bool(ok))
+                #[cfg(target_os = "linux")]
+                {
+                    let include: Vec<HashMap<String, String>> =
+                        serde_json::from_value(args).unwrap_or_default();
+                    let audio_cfg = self.store.get_settings().audio;
+                    let ok = virtmic::start(include, Vec::new(), false, &audio_cfg);
+                    Ok(Value::Bool(ok))
+                }
+                #[cfg(not(target_os = "linux"))]
+                {
+                    let _ = args;
+                    Ok(Value::Bool(false))
+                }
             }
             "VirtmicStartSystem" => {
-                let exclude: Vec<HashMap<String, String>> =
-                    serde_json::from_value(args).unwrap_or_default();
-                let audio_cfg = self.store.get_settings().audio;
-                let ok = virtmic::start(Vec::new(), exclude, true, &audio_cfg);
-                Ok(Value::Bool(ok))
+                #[cfg(target_os = "linux")]
+                {
+                    let exclude: Vec<HashMap<String, String>> =
+                        serde_json::from_value(args).unwrap_or_default();
+                    let audio_cfg = self.store.get_settings().audio;
+                    let ok = virtmic::start(Vec::new(), exclude, true, &audio_cfg);
+                    Ok(Value::Bool(ok))
+                }
+                #[cfg(not(target_os = "linux"))]
+                {
+                    let _ = args;
+                    Ok(Value::Bool(false))
+                }
             }
-            "VirtmicUnmute" => Ok(Value::Bool(virtmic::unmute())),
+            "VirtmicUnmute" => {
+                #[cfg(target_os = "linux")]
+                {
+                    Ok(Value::Bool(virtmic::unmute()))
+                }
+                #[cfg(not(target_os = "linux"))]
+                Ok(Value::Bool(false))
+            }
             "VirtmicStop" => {
+                #[cfg(target_os = "linux")]
                 virtmic::stop();
                 Ok(Value::Null)
             }
@@ -299,8 +340,13 @@ impl IpcState {
                 Ok(Value::Null)
             }
             "OpenGnomeAppSettings" => {
-                let ok = dbus::open_gnome_app_settings(crate::constants::APP_ID).await;
-                Ok(Value::Bool(ok))
+                #[cfg(target_os = "linux")]
+                {
+                    let ok = dbus::open_gnome_app_settings(crate::constants::APP_ID).await;
+                    Ok(Value::Bool(ok))
+                }
+                #[cfg(not(target_os = "linux"))]
+                Ok(Value::Bool(false))
             }
             "ClipboardCopyImage" => {
                 let bytes_val = args
