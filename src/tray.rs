@@ -7,7 +7,7 @@ use crate::constants::APP_NAME;
 use crate::ipc::AppCommand;
 use muda::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use std::sync::Arc;
-use tao::event_loop::EventLoopProxy;
+use tokio::sync::mpsc::UnboundedSender;
 use tracing::warn;
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
@@ -18,7 +18,7 @@ fn load_tray_icon() -> Option<Icon> {
     Icon::from_rgba(img.into_raw(), width, height).ok()
 }
 
-pub fn create_tray(proxy: EventLoopProxy<AppCommand>) -> Option<TrayIcon> {
+pub fn create_tray(proxy: UnboundedSender<AppCommand>) -> Option<TrayIcon> {
     let menu = Menu::new();
     let show_item = MenuItem::with_id("toggle", "Show / Hide Tuffcord", true, None);
     let mute_item = MenuItem::with_id("mute", "Toggle Mute", true, None);
@@ -67,12 +67,12 @@ pub fn create_tray(proxy: EventLoopProxy<AppCommand>) -> Option<TrayIcon> {
             "quit" => AppCommand::Quit,
             _ => return,
         };
-        let _ = p_menu.send_event(cmd);
+        let _ = p_menu.send(cmd);
     })));
 
     TrayIconEvent::set_event_handler(Some(move |ev: TrayIconEvent| {
         if let TrayIconEvent::Click { .. } = ev {
-            let _ = proxy.send_event(AppCommand::ShowHide);
+            let _ = proxy.send(AppCommand::ShowHide);
         }
     }));
 

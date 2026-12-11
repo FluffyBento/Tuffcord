@@ -1,6 +1,6 @@
 /*
  * Tuffcord ColorOS 17 Theme
- * Aquamorphic & Luminous Glass Design System for Discord + Tuffcord
+ * Luminous Liquid-Glass & Aquamorphic Design System for 2025/2026 Discord + Tuffcord
  * Activated when html.tuffcord-coloros17 is present.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -8,173 +8,325 @@
 html.tuffcord-coloros17 {
     --cos-accent: #2563eb;
     --cos-accent-2: #38bdf8;
-    --cos-accent-soft: rgba(37, 99, 235, 0.18);
-    --cos-accent-glow: rgba(56, 189, 248, 0.28);
-    --cos-bg-base: #0a0e17;
-    --cos-bg-panel: rgba(17, 24, 39, 0.78);
-    --cos-bg-elevated: rgba(25, 35, 54, 0.84);
-    --cos-bg-popout: rgba(15, 22, 36, 0.92);
-    --cos-border: rgba(255, 255, 255, 0.09);
-    --cos-border-top: rgba(255, 255, 255, 0.16);
-    --cos-blur: 20px;
+    --cos-accent-soft: rgba(37, 99, 235, 0.24);
+    --cos-accent-glow: rgba(56, 189, 248, 0.34);
+    --cos-bg-canvas: #070b14;
+    --cos-bg-panel: rgba(16, 24, 42, 0.56);
+    --cos-bg-sidebar: rgba(13, 20, 36, 0.62);
+    --cos-bg-elevated: rgba(24, 35, 58, 0.68);
+    --cos-bg-popout: rgba(14, 21, 38, 0.86);
+    --cos-border: rgba(255, 255, 255, 0.11);
+    --cos-border-top: rgba(255, 255, 255, 0.24);
+    --cos-blur: 24px;
+    --cos-radius-xl: 22px;
     --cos-radius-lg: 18px;
-    --cos-radius-md: 13px;
-    --cos-radius-sm: 10px;
+    --cos-radius-md: 14px;
+    --cos-radius-sm: 11px;
     --cos-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Legacy + 2025/2026 Visual Refresh Discord Surface Tokens */
+    --background-base-lowest: transparent !important;
+    --background-base-low: var(--cos-bg-sidebar) !important;
+    --background-base-lower: var(--cos-bg-panel) !important;
+    --bg-base-primary: transparent !important;
+    --bg-base-secondary: transparent !important;
+    --bg-base-tertiary: transparent !important;
+    --bg-surface-overlay: var(--cos-bg-popout) !important;
+    --bg-surface-raised: var(--cos-bg-elevated) !important;
+    --background-surface-high: var(--cos-bg-elevated) !important;
+    --background-surface-higher: rgba(32, 46, 74, 0.72) !important;
+    --background-surface-highest: rgba(40, 56, 88, 0.78) !important;
+    --background-primary: transparent !important;
+    --background-secondary: transparent !important;
+    --background-secondary-alt: var(--cos-bg-elevated) !important;
+    --background-tertiary: transparent !important;
+    --background-floating: var(--cos-bg-popout) !important;
+    --chat-background-default: transparent !important;
+    --home-background: transparent !important;
+    --channeltextarea-background: var(--cos-bg-elevated) !important;
+    --scrollbar-thin-thumb: rgba(255, 255, 255, 0.16) !important;
+    --scrollbar-auto-thumb: rgba(255, 255, 255, 0.16) !important;
+    --scrollbar-thin-track: transparent !important;
+    --scrollbar-auto-track: transparent !important;
+    --brand-experiment: var(--cos-accent) !important;
+    --brand-500: var(--cos-accent) !important;
+    --brand-560: var(--cos-accent-2) !important;
 }
 
 html.tuffcord-coloros17[data-coloros-accent="jade-emerald"] {
     --cos-accent: #059669;
     --cos-accent-2: #34d399;
-    --cos-accent-soft: rgba(16, 185, 129, 0.18);
-    --cos-accent-glow: rgba(52, 211, 153, 0.28);
+    --cos-accent-soft: rgba(16, 185, 129, 0.24);
+    --cos-accent-glow: rgba(52, 211, 153, 0.34);
 }
 
 html.tuffcord-coloros17[data-coloros-accent="sunset-coral"] {
     --cos-accent: #ea580c;
     --cos-accent-2: #fb7185;
-    --cos-accent-soft: rgba(249, 115, 22, 0.18);
-    --cos-accent-glow: rgba(251, 113, 133, 0.28);
+    --cos-accent-soft: rgba(249, 115, 22, 0.24);
+    --cos-accent-glow: rgba(251, 113, 133, 0.34);
 }
 
 html.tuffcord-coloros17[data-coloros-accent="orchid-violet"] {
     --cos-accent: #7c3aed;
     --cos-accent-2: #c084fc;
-    --cos-accent-soft: rgba(139, 92, 246, 0.18);
-    --cos-accent-glow: rgba(192, 132, 252, 0.28);
+    --cos-accent-soft: rgba(139, 92, 246, 0.24);
+    --cos-accent-glow: rgba(192, 132, 252, 0.34);
 }
 
 html.tuffcord-coloros17[data-coloros-accent="titanium-silver"] {
     --cos-accent: #64748b;
     --cos-accent-2: #e2e8f0;
-    --cos-accent-soft: rgba(148, 163, 184, 0.18);
-    --cos-accent-glow: rgba(226, 232, 240, 0.24);
+    --cos-accent-soft: rgba(148, 163, 184, 0.22);
+    --cos-accent-glow: rgba(226, 232, 240, 0.28);
 }
 
 html.tuffcord-coloros17[data-coloros-glass="subtle"] {
-    --cos-blur: 10px;
-    --cos-bg-panel: rgba(17, 24, 39, 0.90);
-    --cos-bg-elevated: rgba(25, 35, 54, 0.92);
+    --cos-blur: 12px;
+    --cos-bg-panel: rgba(15, 22, 38, 0.80);
+    --cos-bg-sidebar: rgba(12, 18, 32, 0.84);
+    --cos-bg-elevated: rgba(22, 32, 52, 0.86);
 }
 
 html.tuffcord-coloros17[data-coloros-glass="vivid"] {
-    --cos-blur: 28px;
-    --cos-bg-panel: rgba(17, 24, 39, 0.62);
-    --cos-bg-elevated: rgba(25, 35, 54, 0.68);
+    --cos-blur: 32px;
+    --cos-bg-panel: rgba(16, 24, 44, 0.42);
+    --cos-bg-sidebar: rgba(13, 20, 38, 0.48);
+    --cos-bg-elevated: rgba(24, 36, 62, 0.52);
 }
 
 html.tuffcord-coloros17.theme-light {
-    --cos-bg-base: #eef3f9;
-    --cos-bg-panel: rgba(255, 255, 255, 0.78);
-    --cos-bg-elevated: rgba(255, 255, 255, 0.90);
-    --cos-bg-popout: rgba(255, 255, 255, 0.95);
-    --cos-border: rgba(15, 23, 42, 0.09);
-    --cos-border-top: rgba(255, 255, 255, 0.95);
+    --cos-bg-canvas: #dbeafe;
+    --cos-bg-panel: rgba(255, 255, 255, 0.68);
+    --cos-bg-sidebar: rgba(248, 250, 252, 0.72);
+    --cos-bg-elevated: rgba(255, 255, 255, 0.86);
+    --cos-bg-popout: rgba(255, 255, 255, 0.94);
+    --cos-border: rgba(15, 23, 42, 0.08);
+    --cos-border-top: rgba(255, 255, 255, 0.98);
 }
 
+/* Signature ColorOS 17 Luminous Aurora Canvas behind translucent glass shells */
 html.tuffcord-coloros17 body,
-html.tuffcord-coloros17 [class*="appMount_"] {
+html.tuffcord-coloros17 #app-mount,
+html.tuffcord-coloros17 [class*="appMount_"],
+html.tuffcord-coloros17 [class*="app_"] {
     background:
-        radial-gradient(circle at 12% 10%, var(--cos-accent-soft), transparent 42%),
-        radial-gradient(circle at 88% 85%, rgba(56, 189, 248, 0.10), transparent 45%),
-        var(--cos-bg-base) !important;
+        radial-gradient(ellipse 68% 54% at 10% 8%, var(--cos-accent-soft), transparent 62%),
+        radial-gradient(ellipse 58% 52% at 90% 90%, var(--cos-accent-glow), transparent 60%),
+        radial-gradient(ellipse 46% 42% at 55% 48%, rgba(99, 102, 241, 0.14), transparent 65%),
+        var(--cos-bg-canvas) !important;
 }
 
-/* Override Discord surface variables cleanly for cohesive Aquamorphic layers */
-html.tuffcord-coloros17 {
-    --background-base-lowest: transparent;
-    --background-base-low: var(--cos-bg-panel);
-    --background-base-lower: var(--cos-bg-panel);
-    --background-primary: var(--cos-bg-panel);
-    --background-secondary: var(--cos-bg-panel);
-    --background-secondary-alt: var(--cos-bg-elevated);
-    --background-tertiary: transparent;
-    --background-floating: var(--cos-bg-popout);
-    --brand-experiment: var(--cos-accent);
-    --brand-500: var(--cos-accent);
-    --brand-560: var(--cos-accent-2);
+/* Clear opaque outer wrappers so ambient gradient peeks around floating glass cards */
+html.tuffcord-coloros17 [class*="bg_"],
+html.tuffcord-coloros17 [class*="layers_"],
+html.tuffcord-coloros17 [class*="layer_"],
+html.tuffcord-coloros17 [class*="base_"],
+html.tuffcord-coloros17 [class*="content_"],
+html.tuffcord-coloros17 [class*="sidebar_"],
+html.tuffcord-coloros17 [class*="chat_"] {
+    background: transparent !important;
+    background-color: transparent !important;
 }
 
-/* Floating ColorOS 17 panels for server rail, sidebar, chat, and member list */
-html.tuffcord-coloros17 nav[class*="guilds_"],
-html.tuffcord-coloros17 div[class*="sidebar_"],
-html.tuffcord-coloros17 main[class*="chatContent_"],
-html.tuffcord-coloros17 aside[class*="membersWrap_"],
-html.tuffcord-coloros17 div[class*="container_"][class*="base_"] > div[class*="content_"] > div[class*="sidebar_"] {
-    background: var(--cos-bg-panel) !important;
-    backdrop-filter: blur(var(--cos-blur)) saturate(165%);
-    -webkit-backdrop-filter: blur(var(--cos-blur)) saturate(165%);
-    border: 1px solid var(--cos-border);
-    border-top-color: var(--cos-border-top);
-    border-radius: var(--cos-radius-lg) !important;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
-    margin: 6px;
+html.tuffcord-coloros17 [class*="base_"] {
+    padding: 8px !important;
+    gap: 8px !important;
 }
 
+/* Server Guild Rail: Liquid Glass Vertical Capsule */
 html.tuffcord-coloros17 nav[class*="guilds_"] {
-    margin-right: 2px;
+    background: var(--cos-bg-sidebar) !important;
+    backdrop-filter: blur(var(--cos-blur)) saturate(185%) !important;
+    -webkit-backdrop-filter: blur(var(--cos-blur)) saturate(185%) !important;
+    border: 1px solid var(--cos-border) !important;
+    border-top-color: var(--cos-border-top) !important;
+    border-radius: var(--cos-radius-xl) !important;
+    box-shadow:
+        inset 0 1px 0 var(--cos-border-top),
+        0 12px 34px rgba(0, 0, 0, 0.32) !important;
+    margin: 2px 4px 2px 0 !important;
+    overflow: hidden !important;
 }
 
-/* Squircle server icons */
-html.tuffcord-coloros17 div[class*="wrapper_"] foreignObject {
+/* Channel List / DM List Container (2026 sidebarList_ & privateChannels_) */
+html.tuffcord-coloros17 [class*="sidebarList_"],
+html.tuffcord-coloros17 nav[class*="privateChannels_"],
+html.tuffcord-coloros17 [class*="sidebar_"] > div:first-child:not([class*="panels_"]) {
+    background: var(--cos-bg-sidebar) !important;
+    backdrop-filter: blur(var(--cos-blur)) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(var(--cos-blur)) saturate(180%) !important;
+    border: 1px solid var(--cos-border) !important;
+    border-top-color: var(--cos-border-top) !important;
+    border-radius: var(--cos-radius-xl) !important;
+    box-shadow:
+        inset 0 1px 0 var(--cos-border-top),
+        0 12px 34px rgba(0, 0, 0, 0.28) !important;
+    overflow: hidden !important;
+}
+
+/* Detached Aquamorphic User / Voice Card (bottom-left panels_) */
+html.tuffcord-coloros17 section[class*="panels_"],
+html.tuffcord-coloros17 [class*="panels_"] {
+    background: var(--cos-bg-elevated) !important;
+    backdrop-filter: blur(var(--cos-blur)) saturate(190%) !important;
+    -webkit-backdrop-filter: blur(var(--cos-blur)) saturate(190%) !important;
+    border: 1px solid var(--cos-border) !important;
+    border-top-color: var(--cos-border-top) !important;
+    border-radius: var(--cos-radius-lg) !important;
+    box-shadow:
+        inset 0 1px 0 var(--cos-border-top),
+        0 10px 28px rgba(0, 0, 0, 0.34) !important;
+    margin-top: 8px !important;
+    overflow: hidden !important;
+}
+
+html.tuffcord-coloros17 [class*="panels_"] > div {
+    background: transparent !important;
+}
+
+/* Main Chat Surface Card */
+html.tuffcord-coloros17 main[class*="chatContent_"],
+html.tuffcord-coloros17 [class*="chat_"] > [class*="content_"],
+html.tuffcord-coloros17 [class*="page_"] {
+    background: var(--cos-bg-panel) !important;
+    backdrop-filter: blur(var(--cos-blur)) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(var(--cos-blur)) saturate(180%) !important;
+    border: 1px solid var(--cos-border) !important;
+    border-top-color: var(--cos-border-top) !important;
+    border-radius: var(--cos-radius-xl) !important;
+    box-shadow:
+        inset 0 1px 0 var(--cos-border-top),
+        0 14px 38px rgba(0, 0, 0, 0.30) !important;
+    margin-left: 8px !important;
+    overflow: hidden !important;
+}
+
+/* Floating Glass Channel Header Bar */
+html.tuffcord-coloros17 section[class*="title_"][class*="container_"],
+html.tuffcord-coloros17 [class*="chat_"] > section[class*="title_"] {
+    background: rgba(20, 30, 52, 0.55) !important;
+    backdrop-filter: blur(18px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(180%) !important;
+    border-bottom: 1px solid var(--cos-border) !important;
+    margin-left: 8px !important;
+    border-radius: var(--cos-radius-lg) var(--cos-radius-lg) 0 0 !important;
+}
+
+/* Member List Glass Card */
+html.tuffcord-coloros17 aside[class*="membersWrap_"],
+html.tuffcord-coloros17 div[class*="members_"] {
+    background: var(--cos-bg-sidebar) !important;
+    backdrop-filter: blur(var(--cos-blur)) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(var(--cos-blur)) saturate(180%) !important;
+    border-left: 1px solid var(--cos-border) !important;
+}
+
+/* ColorOS 17 Squircle Server Icons */
+html.tuffcord-coloros17 div[class*="wrapper_"] foreignObject,
+html.tuffcord-coloros17 div[class*="childWrapper_"],
+html.tuffcord-coloros17 [class*="circleIconButton_"] {
     border-radius: 16px !important;
-    transition: border-radius 240ms var(--cos-ease), transform 240ms var(--cos-ease);
+    transition: border-radius 240ms var(--cos-ease), transform 240ms var(--cos-ease), box-shadow 240ms var(--cos-ease) !important;
 }
 
 html.tuffcord-coloros17 div[class*="listItem_"]:hover foreignObject {
-    transform: translateY(-1px) scale(1.03);
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 6px 16px var(--cos-accent-glow);
 }
 
-/* Pill-shaped active channels & DM rows */
+/* Pill Active Channels & DM Navigation with Luminous Glow */
 html.tuffcord-coloros17 a[class*="link_"],
 html.tuffcord-coloros17 div[class*="interactive_"] {
-    border-radius: var(--cos-radius-sm) !important;
-    transition: background-color 180ms var(--cos-ease), transform 180ms var(--cos-ease);
+    border-radius: var(--cos-radius-md) !important;
+    margin: 1px 6px !important;
+    transition: background 200ms var(--cos-ease), transform 200ms var(--cos-ease), box-shadow 200ms var(--cos-ease) !important;
 }
 
 html.tuffcord-coloros17 div[class*="modeSelected_"] a[class*="link_"],
 html.tuffcord-coloros17 a[class*="selected_"] {
-    background: linear-gradient(135deg, var(--cos-accent-soft), rgba(255, 255, 255, 0.06)) !important;
-    box-shadow: inset 0 0 0 1px var(--cos-border-top);
+    background: linear-gradient(135deg, var(--cos-accent-soft), rgba(255, 255, 255, 0.08)) !important;
+    box-shadow:
+        inset 3px 0 0 var(--cos-accent-2),
+        inset 0 0 0 1px var(--cos-border-top),
+        0 4px 14px rgba(0, 0, 0, 0.16) !important;
 }
 
-/* Floating translucent chat composer */
+/* Soft Glass Message Hover & Codeblocks / Embeds */
+html.tuffcord-coloros17 [class*="message_"]:hover {
+    background: rgba(255, 255, 255, 0.035) !important;
+}
+
+html.tuffcord-coloros17 [class*="embedFull_"],
+html.tuffcord-coloros17 pre > code {
+    background: var(--cos-bg-elevated) !important;
+    border-radius: var(--cos-radius-md) !important;
+    border: 1px solid var(--cos-border) !important;
+}
+
+/* Floating Luminous Glass Chat Input Capsule */
+html.tuffcord-coloros17 [class*="channelTextArea_"],
 html.tuffcord-coloros17 form[class*="form_"] div[class*="scrollableContainer_"] {
     background: var(--cos-bg-elevated) !important;
-    border: 1px solid var(--cos-border);
-    border-top-color: var(--cos-border-top);
-    border-radius: 16px !important;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
-}
-
-/* Elevated ColorOS modals, popouts & context menus */
-html.tuffcord-coloros17 div[class*="menu_"],
-html.tuffcord-coloros17 div[class*="popout_"],
-html.tuffcord-coloros17 div[class*="root_"][role="dialog"],
-html.tuffcord-coloros17 div[class*="userPopoutOuter_"] {
-    background: var(--cos-bg-popout) !important;
-    backdrop-filter: blur(26px) saturate(180%);
-    -webkit-backdrop-filter: blur(26px) saturate(180%);
     border: 1px solid var(--cos-border) !important;
     border-top-color: var(--cos-border-top) !important;
     border-radius: 20px !important;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42) !important;
+    backdrop-filter: blur(18px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(180%) !important;
+    box-shadow:
+        inset 0 1px 0 var(--cos-border-top),
+        0 10px 26px rgba(0, 0, 0, 0.24) !important;
 }
 
-/* Luminous primary buttons */
-html.tuffcord-coloros17 button[class*="lookFilled_"][class*="colorBrand_"] {
+/* Elevated ColorOS Liquid Glass Modals, Popouts & Menus */
+html.tuffcord-coloros17 div[class*="menu_"],
+html.tuffcord-coloros17 div[class*="popout_"],
+html.tuffcord-coloros17 div[class*="root_"][role="dialog"],
+html.tuffcord-coloros17 div[class*="userPopoutOuter_"],
+html.tuffcord-coloros17 [class*="outer_"][class*="userProfileOuter_"] {
+    background: var(--cos-bg-popout) !important;
+    backdrop-filter: blur(28px) saturate(195%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(195%) !important;
+    border: 1px solid var(--cos-border) !important;
+    border-top-color: var(--cos-border-top) !important;
+    border-radius: var(--cos-radius-xl) !important;
+    box-shadow:
+        inset 0 1px 0 var(--cos-border-top),
+        0 24px 60px rgba(0, 0, 0, 0.50) !important;
+}
+
+/* Luminous Gradient ColorOS Primary Buttons */
+html.tuffcord-coloros17 button[class*="lookFilled_"][class*="colorBrand_"],
+html.tuffcord-coloros17 button[class*="primary_"][class*="button_"] {
     background: linear-gradient(135deg, var(--cos-accent), var(--cos-accent-2)) !important;
-    border-radius: 12px !important;
+    border-radius: var(--cos-radius-sm) !important;
     border: none !important;
-    box-shadow: 0 6px 18px var(--cos-accent-glow);
+    box-shadow: 0 6px 20px var(--cos-accent-glow) !important;
     transition: transform 180ms var(--cos-ease), filter 180ms var(--cos-ease) !important;
 }
 
 html.tuffcord-coloros17 button[class*="lookFilled_"][class*="colorBrand_"]:hover {
     transform: translateY(-1px);
     filter: brightness(1.08);
+}
+
+/* Mobile Floating Settings Chip */
+#tuffcord-mobile-fab {
+    position: fixed;
+    right: 14px;
+    bottom: 82px;
+    z-index: 99990;
+    width: 44px;
+    height: 44px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: linear-gradient(135deg, var(--cos-accent, #2563eb), var(--cos-accent-2, #38bdf8));
+    color: #fff;
+    font-weight: 800;
+    font-size: 17px;
+    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45);
+    cursor: pointer;
+    backdrop-filter: blur(16px);
 }
 
 /* Tuffcord Settings UI (works in both Default & ColorOS 17 modes, enhanced in ColorOS 17) */
@@ -188,11 +340,12 @@ html.tuffcord-coloros17 button[class*="lookFilled_"][class*="colorBrand_"]:hover
 .tuffcord-hero-card {
     position: relative;
     overflow: hidden;
-    border-radius: 20px;
+    border-radius: 22px;
     padding: 20px 22px;
-    background: linear-gradient(135deg, rgba(37, 99, 235, 0.22), rgba(56, 189, 248, 0.10));
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(18px);
+    background: linear-gradient(135deg, var(--cos-accent-soft, rgba(37, 99, 235, 0.24)), rgba(56, 189, 248, 0.12));
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top-color: rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(20px);
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -219,21 +372,22 @@ html.tuffcord-coloros17 button[class*="lookFilled_"][class*="colorBrand_"]:hover
 }
 
 .tuffcord-card-group {
-    border-radius: 18px;
+    border-radius: 20px;
     padding: 16px 18px;
-    background: var(--cos-bg-elevated, rgba(255, 255, 255, 0.04));
-    border: 1px solid var(--cos-border, rgba(255, 255, 255, 0.08));
+    background: var(--cos-bg-elevated, rgba(255, 255, 255, 0.05));
+    border: 1px solid var(--cos-border, rgba(255, 255, 255, 0.10));
+    border-top-color: var(--cos-border-top, rgba(255, 255, 255, 0.18));
     display: flex;
     flex-direction: column;
     gap: 14px;
 }
 
 .tuffcord-group-title {
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-muted, #94a3b8);
+    letter-spacing: 0.07em;
+    color: var(--cos-accent-2, #93c5fd);
     margin: 0;
 }
 
@@ -266,8 +420,8 @@ html.tuffcord-coloros17 button[class*="lookFilled_"][class*="colorBrand_"]:hover
     display: inline-flex;
     padding: 3px;
     border-radius: 999px;
-    background: rgba(0, 0, 0, 0.25);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.10);
     gap: 4px;
 }
 
@@ -351,7 +505,7 @@ html.tuffcord-coloros17 button[class*="lookFilled_"][class*="colorBrand_"]:hover
     inset: 0;
     z-index: 99999;
     background: rgba(5, 8, 15, 0.62);
-    backdrop-filter: blur(8px);
+    backdrop-filter: blur(10px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -362,10 +516,12 @@ html.tuffcord-coloros17 button[class*="lookFilled_"][class*="colorBrand_"]:hover
     width: min(720px, 94vw);
     max-height: 86vh;
     overflow-y: auto;
-    border-radius: 22px;
+    border-radius: 24px;
     padding: 22px 24px;
-    background: rgba(15, 22, 36, 0.94);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    background: rgba(13, 20, 38, 0.90);
+    backdrop-filter: blur(28px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top-color: rgba(255, 255, 255, 0.28);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58);
     color: #f8fafc;
 }

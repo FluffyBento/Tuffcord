@@ -7,13 +7,18 @@ on:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install Linux WebKitGTK dependencies
+      - name: Install Linux build and CEF runtime dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev
+          sudo apt-get install -y \
+            libgtk-3-dev libayatana-appindicator3-dev cmake ninja-build clang \
+            libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 \
+            libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
+            libgbm1 libasound2t64 libpango-1.0-0 libcairo2
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo check
+      - run: cargo check --all-targets
       - run: cargo test
+      - run: cargo check --manifest-path crates/tuffcord-mobile/Cargo.toml

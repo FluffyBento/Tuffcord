@@ -10,7 +10,7 @@ use crate::gpu_info::GpuDiagnostics;
 use crate::settings::TuffcordSettings;
 use std::collections::BTreeSet;
 use std::fs;
-use tracing::info;
+use tracing::debug;
 
 pub fn detect_gpu_vendors() -> Vec<String> {
     let mut vendors = BTreeSet::new();
@@ -40,88 +40,41 @@ pub fn detect_gpu_vendors() -> Vec<String> {
     vendors.into_iter().collect()
 }
 
-/// Must be called BEFORE gtk::init() / WebKit initialization so WebKitGTK and GStreamer
-/// pick up the DMA-BUF, videoconvert, and encoder rank fixes for Linux screensharing.
-pub fn configure_pre_gtk_environment(settings: &TuffcordSettings, cli: &CliArgs) -> GpuDiagnostics {
+/// Evaluates GPU / compositor state for CEF Chromium switches and Linux screenshare fixes.
+pub fn diagnose_gpu_environment(settings: &TuffcordSettings, cli: &CliArgs) -> GpuDiagnostics {
     let wayland = is_wayland();
-    let session_type = if wayland { "wayland" } else { "x11" }.to_string();
+    let session_type = match cli.ozone_platform {
+        Some(OzonePlatform::Wayland) => "wayland",
+        Some(OzonePlatform::X11) => "x11",
+        None if wayland => "wayland",
+        None => "x11",
+    }
+    .to_string();
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_else(|_| "unknown".to_string());
     let vendors = detect_gpu_vendors();
     let is_hybrid_gpu = vendors.len() > 1;
 
-    if let Some(platform) = cli.ozone_platform {
-        match platform {
-            OzonePlatform::X11 => unsafe {
-                std::env::set_var("GDK_BACKEND", "x11");
-            },
-            OzonePlatform::Wayland => unsafe {
-                std::env::set_var("GDK_BACKEND", "wayland");
-            },
-        }
-    }
-
     let disable_hw_accel = cli.disable_gpu || !settings.hardware_acceleration;
-    if disable_hw_accel {
-        unsafe {
-            std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
-            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
-        }
-    }
-
     let has_nvidia = vendors.iter().any(|v| v == "NVIDIA");
     let fix_black_lines = cli.fix_screenshare || settings.screenshare_fix_black_lines;
-    let mut dmabuf_sink_disabled = false;
-    let mut videoconvert_scale_forced = false;
-    let mut dmabuf_renderer_disabled = disable_hw_accel;
-    let mut safe_software_encoder_forced = false;
 
-    if fix_black_lines {
-        // Prevent WebKit's GStreamer video sink from importing cross-GPU tiled DMA-BUF buffers,
-        // which causes black scanlines on GNOME/Wayland with hybrid AMD + NVIDIA GPUs.
-        unsafe {
-            std::env::set_var("WEBKIT_GST_DMABUF_SINK_DISABLED", "1");
-            std::env::set_var("WEBKIT_GST_USE_VIDEOCONVERT_SCALE", "1");
-        }
-        dmabuf_sink_disabled = true;
-        videoconvert_scale_forced = true;
-
-        let mode = settings.screenshare_capture_mode.as_str();
-        // WebKitGTK's DMA-BUF renderer is a frequent crash/blank-render trigger on Wayland + NVIDIA / hybrid GPUs
-        if mode == "shm-only" || (mode != "off" && wayland && (is_hybrid_gpu || has_nvidia)) {
-            unsafe {
-                std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
-            }
-            dmabuf_renderer_disabled = true;
-        }
-
-        // If hardware video encoding is off or safe encoder workaround is enabled on hybrid GPUs,
-        // deprioritize GStreamer VA-API / NVENC encoders that misalign PipeWire DMA-BUF strides.
-        if settings.screenshare_safe_encoder && !settings.hardware_video_encoding {
-            let existing = std::env::var("GST_PLUGIN_FEATURE_RANK").unwrap_or_default();
-            let extra = "vah264enc:NONE,vaapih264enc:NONE,nvh264enc:NONE";
-            let next_rank = if existing.is_empty() {
-                extra.to_string()
-            } else {
-                format!("{existing},{extra}")
-            };
-            unsafe {
-                std::env::set_var("GST_PLUGIN_FEATURE_RANK", next_rank);
-            }
-            safe_software_encoder_forced = true;
-        }
-    }
+    let mode = settings.screenshare_capture_mode.as_str();
+    let dmabuf_renderer_disabled =
+        disable_hw_accel || (fix_black_lines && (mode == "shm-only" || (mode != "off" && wayland && (is_hybrid_gpu || has_nvidia))));
+    let safe_software_encoder_forced =
+        fix_black_lines && settings.screenshare_safe_encoder && !settings.hardware_video_encoding;
 
     let diag = GpuDiagnostics {
         session_type,
         desktop,
         vendors,
         is_hybrid_gpu,
-        dmabuf_sink_disabled,
-        videoconvert_scale_forced,
+        dmabuf_sink_disabled: fix_black_lines,
+        videoconvert_scale_forced: fix_black_lines,
         dmabuf_renderer_disabled,
         safe_software_encoder_forced,
     };
-    info!(?diag, "Configured Linux GPU & screenshare environment");
+    debug!(?diag, "Diagnosed Linux GPU & CEF screenshare environment");
     diag
 }
 
@@ -131,20 +84,12 @@ mod tests {
     use clap::Parser;
 
     #[test]
-    fn configures_dmabuf_and_videoconvert_mitigations_by_default() {
+    fn diagnoses_dmabuf_and_screenshare_mitigations_by_default() {
         let settings = TuffcordSettings::default();
         let cli = CliArgs::parse_from(["tuffcord"]);
-        let diag = configure_pre_gtk_environment(&settings, &cli);
+        let diag = diagnose_gpu_environment(&settings, &cli);
         assert!(diag.dmabuf_sink_disabled);
         assert!(diag.videoconvert_scale_forced);
         assert!(diag.safe_software_encoder_forced);
-        assert_eq!(
-            std::env::var("WEBKIT_GST_DMABUF_SINK_DISABLED").as_deref(),
-            Ok("1")
-        );
-        assert_eq!(
-            std::env::var("WEBKIT_GST_USE_VIDEOCONVERT_SCALE").as_deref(),
-            Ok("1")
-        );
     }
 }

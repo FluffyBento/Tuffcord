@@ -20,7 +20,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::process::Command;
 use std::sync::{Arc, RwLock};
-use tao::event_loop::EventLoopProxy;
+use tokio::sync::mpsc::UnboundedSender;
 use tracing::{debug, warn};
 use url::Url;
 
@@ -70,36 +70,45 @@ pub struct IpcState {
     pub store: SettingsStore,
     pub gpu: GpuDiagnostics,
     pub rpc: RpcService,
-    pub proxy: EventLoopProxy<AppCommand>,
+    pub proxy: UnboundedSender<AppCommand>,
     pub csp_overrides: Arc<RwLock<HashMap<String, Vec<String>>>>,
 }
 
+pub fn build_bootstrap_payload(
+    store: &SettingsStore,
+    gpu: &GpuDiagnostics,
+    vencord_dir: &Path,
+) -> BootstrapPayload {
+    let settings = store.get_settings();
+    let vencord_settings =
+        serde_json::from_str(&vencord::read_vencord_settings_json()).unwrap_or(json!({}));
+    let vencord_css = vencord::read_vencord_renderer_css(vencord_dir);
+
+    #[cfg(target_os = "linux")]
+    let autostart_enabled = autostart::is_enabled(store);
+    #[cfg(not(target_os = "linux"))]
+    let autostart_enabled = false;
+
+    BootstrapPayload {
+        version: APP_VERSION.to_string(),
+        description: APP_DESCRIPTION.to_string(),
+        platform: std::env::consts::OS.to_string(),
+        settings,
+        vencord_settings,
+        quick_css: vencord::read_quick_css(),
+        themes: vencord::list_themes(),
+        vencord_css,
+        color_os17_css: include_str!("assets/coloros17.css").to_string(),
+        autostart_enabled,
+        keybind_socket_path: socket_path().to_string_lossy().to_string(),
+        gpu: gpu.clone(),
+    }
+}
+
 impl IpcState {
+    #[allow(dead_code)]
     pub fn build_bootstrap(&self, vencord_dir: &Path) -> BootstrapPayload {
-        let settings = self.store.get_settings();
-        let vencord_settings =
-            serde_json::from_str(&vencord::read_vencord_settings_json()).unwrap_or(json!({}));
-        let vencord_css = vencord::read_vencord_renderer_css(vencord_dir);
-
-        #[cfg(target_os = "linux")]
-        let autostart_enabled = autostart::is_enabled(&self.store);
-        #[cfg(not(target_os = "linux"))]
-        let autostart_enabled = false;
-
-        BootstrapPayload {
-            version: APP_VERSION.to_string(),
-            description: APP_DESCRIPTION.to_string(),
-            platform: std::env::consts::OS.to_string(),
-            settings,
-            vencord_settings,
-            quick_css: vencord::read_quick_css(),
-            themes: vencord::list_themes(),
-            vencord_css,
-            color_os17_css: include_str!("assets/coloros17.css").to_string(),
-            autostart_enabled,
-            keybind_socket_path: socket_path().to_string_lossy().to_string(),
-            gpu: self.gpu.clone(),
-        }
+        build_bootstrap_payload(&self.store, &self.gpu, vencord_dir)
     }
 
     pub fn handle_message(&self, raw: &str) {
@@ -126,7 +135,7 @@ impl IpcState {
                     )
                 }
             };
-            let _ = state.proxy.send_event(AppCommand::EvalJs(js));
+            let _ = state.proxy.send(AppCommand::EvalJs(js));
         });
     }
 
@@ -307,36 +316,36 @@ impl IpcState {
                 Ok(Value::Null)
             }
             "WinFocus" => {
-                let _ = self.proxy.send_event(AppCommand::Focus);
+                let _ = self.proxy.send(AppCommand::Focus);
                 Ok(Value::Null)
             }
             "WinMinimize" => {
-                let _ = self.proxy.send_event(AppCommand::Minimize);
+                let _ = self.proxy.send(AppCommand::Minimize);
                 Ok(Value::Null)
             }
             "WinMaximize" => {
-                let _ = self.proxy.send_event(AppCommand::Maximize);
+                let _ = self.proxy.send(AppCommand::Maximize);
                 Ok(Value::Null)
             }
             "WinClose" => {
-                let _ = self.proxy.send_event(AppCommand::Close);
+                let _ = self.proxy.send(AppCommand::Close);
                 Ok(Value::Null)
             }
             "AppRelaunch" => {
-                let _ = self.proxy.send_event(AppCommand::Relaunch);
+                let _ = self.proxy.send(AppCommand::Relaunch);
                 Ok(Value::Null)
             }
             "RepairVencord" => {
-                let _ = self.proxy.send_event(AppCommand::RepairVencord);
+                let _ = self.proxy.send(AppCommand::RepairVencord);
                 Ok(Value::Null)
             }
             "ResetTuffcord" => {
                 let _ = std::fs::write(data_dir().join(".reset-pending"), "");
-                let _ = self.proxy.send_event(AppCommand::Relaunch);
+                let _ = self.proxy.send(AppCommand::Relaunch);
                 Ok(Value::Null)
             }
             "OpenAboutWindow" => {
-                let _ = self.proxy.send_event(AppCommand::OpenAbout);
+                let _ = self.proxy.send(AppCommand::OpenAbout);
                 Ok(Value::Null)
             }
             "OpenGnomeAppSettings" => {

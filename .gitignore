@@ -3,3 +3,8 @@ dist
 .env
 .DS_Store
 .idea/
+
+android/.gradle/
+android/app/build/
+android/app/src/main/jniLibs/
+crates/**/target/

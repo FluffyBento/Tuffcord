@@ -44,12 +44,37 @@
         }
 
         if (s.themeStyle === "coloros17") {
-            root.classList.add("tuffcord-coloros17");
+            if (!root.classList.contains("tuffcord-coloros17")) {
+                root.classList.add("tuffcord-coloros17");
+            }
+            root.setAttribute("data-tuffcord-theme", "coloros17");
         } else {
             root.classList.remove("tuffcord-coloros17");
+            root.removeAttribute("data-tuffcord-theme");
         }
         root.setAttribute("data-coloros-accent", s.colorOsAccent || "aurora-blue");
         root.setAttribute("data-coloros-glass", s.colorOsGlassIntensity || "balanced");
+        ensureThemeObserver(root);
+    }
+
+    let themeObserverAttached = false;
+    function ensureThemeObserver(root) {
+        if (themeObserverAttached || !root || typeof MutationObserver === "undefined") return;
+        themeObserverAttached = true;
+        let applying = false;
+        const themeObserver = new MutationObserver(() => {
+            if (applying) return;
+            const s = getSettings();
+            if (s.themeStyle === "coloros17" && !root.classList.contains("tuffcord-coloros17")) {
+                applying = true;
+                try {
+                    applyTheme(s);
+                } finally {
+                    applying = false;
+                }
+            }
+        });
+        themeObserver.observe(root, { attributes: true, attributeFilter: ["class"] });
     }
 
     window.__tuffcordApplyTheme = applyTheme;
@@ -60,6 +85,27 @@
     window.addEventListener("DOMContentLoaded", () => {
         applyTheme(getSettings());
         try { localStorage.setItem("hideNag", "true"); } catch (_) {}
+        if (BOOT.platform === "android" && document.body && !document.getElementById("tuffcord-mobile-fab")) {
+            const fab = document.createElement("button");
+            fab.id = "tuffcord-mobile-fab";
+            fab.type = "button";
+            fab.textContent = "T";
+            fab.title = "Tuffcord Settings";
+            fab.onclick = () => window.__tuffcordOpenSettings && window.__tuffcordOpenSettings();
+            document.body.appendChild(fab);
+        }
+        setTimeout(() => {
+            try {
+                console.log("[Tuffcord] Status:", JSON.stringify({
+                    href: location.href,
+                    hasVencord: Boolean(window.Vencord),
+                    hasWebRTC: typeof RTCRtpSender !== "undefined",
+                    hasColorOS17: document.documentElement.classList.contains("tuffcord-coloros17"),
+                    themeStyle: getSettings().themeStyle,
+                    crashedText: (document.body && document.body.innerText || "").includes("Well, this is awkward")
+                }));
+            } catch (_) {}
+        }, 3000);
     });
 
     // Helper: create DOM-based Tuffcord Settings Panel (works inside Vencord Settings OR standalone modal)

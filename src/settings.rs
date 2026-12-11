@@ -178,7 +178,7 @@ fn default_policy() -> String {
     "default".to_string()
 }
 fn default_theme_style() -> String {
-    "default".to_string()
+    "coloros17".to_string()
 }
 fn default_coloros_accent() -> String {
     "aurora-blue".to_string()
@@ -368,12 +368,12 @@ mod tests {
         assert!(s.screenshare_fix_black_lines);
         assert!(s.screenshare_align_dimensions);
         assert!(s.screenshare_safe_encoder);
-        assert_eq!(s.theme_style, "default");
+        assert_eq!(s.theme_style, "coloros17");
         assert_eq!(s.color_os_accent, "aurora-blue");
 
         let json = serde_json::to_string(&s).unwrap();
         let parsed: TuffcordSettings = serde_json::from_str(&json).unwrap();
-        assert_eq!(parsed.theme_style, "default");
+        assert_eq!(parsed.theme_style, "coloros17");
         assert!(parsed.screenshare_fix_black_lines);
     }
 

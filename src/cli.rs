@@ -29,7 +29,7 @@ pub enum OzonePlatform {
     X11,
 }
 
-#[derive(Debug, Parser)]
+#[derive(Debug, Clone, Default, Parser)]
 #[command(
     name = "tuffcord",
     version,
@@ -74,4 +74,10 @@ pub struct CliArgs {
 
     /// Optional Discord deep link URL (discord://...)
     pub url: Option<String>,
+}
+
+impl CliArgs {
+    pub fn default_for_renderer() -> Self {
+        Self::default()
+    }
 }

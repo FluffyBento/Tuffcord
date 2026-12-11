@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.7.2)"
+        description: "Release tag (e.g. v1.8.0)"
         required: true
-        default: "v1.7.2"
+        default: "v1.8.0"
 
 permissions:
   contents: write
@@ -20,10 +20,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install build & packaging dependencies
+      - name: Install Linux build & packaging dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev rpm librsvg2-bin file
+          sudo apt-get install -y \
+            libgtk-3-dev libayatana-appindicator3-dev rpm librsvg2-bin file \
+            cmake ninja-build clang libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 \
+            libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 \
+            libxrandr2 libgbm1 libasound2 libpango-1.0-0 libcairo2
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -39,7 +43,6 @@ jobs:
           VERSION=$(grep '^version =' Cargo.toml | head -n1 | cut -d'"' -f2)
           mkdir -p artifacts
 
-          # Desktop file & icon
           cat > dev.fluffybento.tuffcord.desktop << 'EOF'
           [Desktop Entry]
           Name=Tuffcord
@@ -57,10 +60,17 @@ jobs:
 
           rsvg-convert -w 256 -h 256 build/icon.svg -o dev.fluffybento.tuffcord.png
 
+          # Stage full CEF bundle + tuffcord binary
+          mkdir -p bundle
+          find target/release -maxdepth 1 \
+            \( -name 'tuffcord' -o -name '*.so*' -o -name '*.pak' -o -name '*.bin' -o -name '*.dat' -o -name 'vk_swiftshader_icd.json' \) \
+            -exec cp -P {} bundle/ \;
+          cp -r target/release/locales bundle/locales
+          chmod +x bundle/tuffcord
+
           # 1. Build AppImage
           mkdir -p AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps AppDir/usr/share/icons/hicolor/scalable/apps
-          cp target/release/tuffcord AppDir/usr/bin/tuffcord
-          chmod +x AppDir/usr/bin/tuffcord
+          cp -a bundle/. AppDir/usr/bin/
           cp dev.fluffybento.tuffcord.desktop AppDir/dev.fluffybento.tuffcord.desktop
           cp dev.fluffybento.tuffcord.desktop AppDir/usr/share/applications/dev.fluffybento.tuffcord.desktop
           cp dev.fluffybento.tuffcord.png AppDir/dev.fluffybento.tuffcord.png
@@ -70,6 +80,7 @@ jobs:
           cat > AppDir/AppRun << 'EOF'
           #!/bin/sh
           HERE="$(dirname "$(readlink -f "$0")")"
+          export LD_LIBRARY_PATH="$HERE/usr/bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           exec "$HERE/usr/bin/tuffcord" "$@"
           EOF
           chmod +x AppDir/AppRun
@@ -78,11 +89,17 @@ jobs:
           chmod +x appimagetool.AppImage
           ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool.AppImage --no-appstream AppDir "artifacts/Tuffcord-${VERSION}-x86_64.AppImage"
 
-          # 2. Build RPM
+          # 2. Build RPM (bundled CEF under /usr/lib64/tuffcord + launcher at /usr/bin/tuffcord)
           mkdir -p rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+          tar -czf rpmbuild/SOURCES/bundle.tar.gz -C bundle .
+          cp dev.fluffybento.tuffcord.desktop rpmbuild/SOURCES/dev.fluffybento.tuffcord.desktop
+          cp dev.fluffybento.tuffcord.png rpmbuild/SOURCES/dev.fluffybento.tuffcord.png
+          cp build/icon.svg rpmbuild/SOURCES/dev.fluffybento.tuffcord.svg
+
           cat > rpmbuild/SPECS/tuffcord.spec << EOF
           %global debug_package %{nil}
           %define _build_id_links none
+          AutoReqProv:    no
 
           Name:           tuffcord
           Version:        ${VERSION}
@@ -90,32 +107,37 @@ jobs:
           Summary:        Fast pure-Rust Discord desktop client with Vencord and ColorOS 17 theming
           License:        GPL-3.0-or-later
           URL:            https://github.com/FluffyBento/Tuffcord
-          Requires:       gtk3, webkit2gtk4.1
+          Requires:       gtk3, nss, alsa-lib, libdrm, mesa-libgbm, libxkbcommon, libXcomposite, libXdamage, libXrandr, libXfixes, cups-libs, at-spi2-atk
 
           %description
-          Tuffcord is a fast, standalone pure-Rust custom Discord client with Vencord plugin and cloud sync support, an optional ColorOS 17 theme, low RAM usage, and Linux Wayland/PipeWire screenshare fixes.
+          Tuffcord is a fast, standalone pure-Rust custom Discord client powered by CEF with Vencord plugin and cloud sync support, an optional ColorOS 17 theme, WebRTC voice & screensharing, low RAM usage, and Linux Wayland/PipeWire black-line fixes.
 
           %install
+          mkdir -p %{buildroot}/usr/lib64/tuffcord
           mkdir -p %{buildroot}/usr/bin
           mkdir -p %{buildroot}/usr/share/applications
           mkdir -p %{buildroot}/usr/share/icons/hicolor/256x256/apps
           mkdir -p %{buildroot}/usr/share/icons/hicolor/scalable/apps
-          install -m 0755 %{_sourcedir}/tuffcord %{buildroot}/usr/bin/tuffcord
+
+          tar -xzf %{_sourcedir}/bundle.tar.gz -C %{buildroot}/usr/lib64/tuffcord
+          cat > %{buildroot}/usr/bin/tuffcord << 'LAUNCHER'
+          #!/bin/sh
+          export LD_LIBRARY_PATH="/usr/lib64/tuffcord${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          exec /usr/lib64/tuffcord/tuffcord "$@"
+          LAUNCHER
+          chmod 0755 %{buildroot}/usr/bin/tuffcord
+
           install -m 0644 %{_sourcedir}/dev.fluffybento.tuffcord.desktop %{buildroot}/usr/share/applications/dev.fluffybento.tuffcord.desktop
           install -m 0644 %{_sourcedir}/dev.fluffybento.tuffcord.png %{buildroot}/usr/share/icons/hicolor/256x256/apps/dev.fluffybento.tuffcord.png
           install -m 0644 %{_sourcedir}/dev.fluffybento.tuffcord.svg %{buildroot}/usr/share/icons/hicolor/scalable/apps/dev.fluffybento.tuffcord.svg
 
           %files
+          /usr/lib64/tuffcord
           /usr/bin/tuffcord
           /usr/share/applications/dev.fluffybento.tuffcord.desktop
           /usr/share/icons/hicolor/256x256/apps/dev.fluffybento.tuffcord.png
           /usr/share/icons/hicolor/scalable/apps/dev.fluffybento.tuffcord.svg
           EOF
-
-          cp target/release/tuffcord rpmbuild/SOURCES/tuffcord
-          cp dev.fluffybento.tuffcord.desktop rpmbuild/SOURCES/dev.fluffybento.tuffcord.desktop
-          cp dev.fluffybento.tuffcord.png rpmbuild/SOURCES/dev.fluffybento.tuffcord.png
-          cp build/icon.svg rpmbuild/SOURCES/dev.fluffybento.tuffcord.svg
 
           rpmbuild --define "_topdir $(pwd)/rpmbuild" --target x86_64 -bb rpmbuild/SPECS/tuffcord.spec
           cp rpmbuild/RPMS/x86_64/*.rpm "artifacts/Tuffcord-${VERSION}-1.x86_64.rpm"
@@ -133,17 +155,25 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
-      - name: Install NASM for rustls
-        run: choco install nasm -y
+      - name: Install NASM & Ninja for CEF/rustls
+        run: choco install nasm ninja nsis -y
 
-      - name: Build Windows release executable
+      - name: Build Windows release & package installer .exe
         shell: pwsh
         run: |
-          $env:PATH += ";C:\Program Files\NASM"
+          $env:PATH += ";C:\Program Files\NASM;C:\Program Files (x86)\NSIS"
           cargo build --release
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
-          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
-          Copy-Item target\release\tuffcord.exe "artifacts\Tuffcord-$version-windows-x86_64.exe"
+
+          New-Item -ItemType Directory -Force -Path win-dist, artifacts | Out-Null
+          Get-ChildItem target\release -File | Where-Object {
+            $_.Name -eq 'tuffcord.exe' -or
+            $_.Extension -in @('.dll', '.pak', '.bin', '.dat') -or
+            $_.Name -eq 'vk_swiftshader_icd.json'
+          } | Copy-Item -Destination win-dist
+          Copy-Item -Recurse target\release\locales win-dist\locales
+
+          makensis /DVERSION=$version build\installer.nsi
           Get-ChildItem artifacts
 
       - uses: actions/upload-artifact@v4
@@ -151,8 +181,53 @@ jobs:
           name: windows-artifacts
           path: artifacts/*
 
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - name: Build pure-Rust Android JNI core
+        run: |
+          NDK_DIR=$(ls -d "$ANDROID_HOME/ndk"/* | sort -V | tail -n1)
+          export ANDROID_NDK_HOME="$NDK_DIR"
+          cargo ndk \
+            --manifest-path crates/tuffcord-mobile/Cargo.toml \
+            -t arm64-v8a -t armeabi-v7a -t x86_64 \
+            -o android/app/src/main/jniLibs \
+            build --release
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: Build Android APK
+        run: |
+          VERSION=$(grep '^version =' Cargo.toml | head -n1 | cut -d'"' -f2)
+          gradle -p android assembleRelease
+          mkdir -p artifacts
+          cp android/app/build/outputs/apk/release/app-release.apk "artifacts/Tuffcord-${VERSION}-android.apk"
+          ls -lh artifacts/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-artifacts
+          path: artifacts/*
+
   publish-release:
-    needs: [build-linux, build-windows]
+    needs: [build-linux, build-windows, build-android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -169,5 +244,5 @@ jobs:
           gh release create "$TAG" release-files/* \
             --repo "${{ github.repository }}" \
             --title "Tuffcord $TAG" \
-            --notes "Standalone pure-Rust Tuffcord release with Vencord plugins & Cloud sync, ColorOS 17 theme option, and Linux Wayland/PipeWire screenshare fixes." \
+            --notes "Standalone pure-Rust Tuffcord release powered by CEF (full WebRTC voice & screen sharing), Vencord plugins & Cloud sync, ColorOS 17 theme option, Linux Wayland/PipeWire black-line fixes, and Android APK." \
             --latest
