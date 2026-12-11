@@ -1,6 +1,8 @@
 # Tuffcord
 
-Tuffcord is a fast, standalone pure-Rust Discord desktop & Android client with Vencord plugin & cloud sync support, an optional ColorOS 17 Aquamorphic theme, low RAM usage, full WebRTC voice & screen sharing, and reliable Linux Wayland/PipeWire screenshare fixes.
+Tuffcord is a fast, standalone pure-Rust Discord desktop client with Vencord plugin & cloud sync support, an optional ColorOS 17 Aquamorphic theme, low RAM usage, full WebRTC voice & screen sharing, and reliable Linux Wayland/PipeWire screenshare fixes.
+
+> Looking for Android? Check out the dedicated mobile repository: **[FluffyBento/Tuffcord-Mobile](https://github.com/FluffyBento/Tuffcord-Mobile)** (built like the Discord Mobile app with sliding panes, swipe gestures, ColorOS 17 Glass, and Vencord Plugins/Cloud).
 
 ## Features
 
@@ -12,7 +14,7 @@ Tuffcord is a fast, standalone pure-Rust Discord desktop & Android client with V
   - Enforces 16px/even dimension alignment and a Linear Canvas Frame Sanitizer in `getDisplayMedia`.
 - **Reliable Game Detection**: Native Rust `/proc` scanner unwraps Steam, Proton, Wine, Lutris, and Gamescope wrappers for Discord game detection & Rich Presence.
 - **Quiet Mic Fix**: Preserves `autoGainControl` and adds a real-time WebAudio microphone gain boost slider (`100%`–`300%`) in Tuffcord Settings.
-- **Android Mobile Version (`Tuffcord-*.apk`)**: Rust JNI core (`crates/tuffcord-mobile`) + lightweight Android WebView shell (`android/`) with Vencord, ColorOS 17, and mic boost.
+- **Android Companion Repo**: Standalone mobile app moved to [FluffyBento/Tuffcord-Mobile](https://github.com/FluffyBento/Tuffcord-Mobile).
 
 ## Building from Source
 

@@ -189,53 +189,8 @@ jobs:
           name: windows-artifacts
           path: artifacts/*
 
-  build-android:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
-
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-ndk
-
-      - name: Build pure-Rust Android JNI core
-        run: |
-          NDK_DIR=$(ls -d "$ANDROID_HOME/ndk"/* | sort -V | tail -n1)
-          export ANDROID_NDK_HOME="$NDK_DIR"
-          cargo ndk \
-            --manifest-path crates/tuffcord-mobile/Cargo.toml \
-            -t arm64-v8a -t armeabi-v7a -t x86_64 \
-            -o android/app/src/main/jniLibs \
-            build --release
-
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.9
-
-      - name: Build Android APK
-        run: |
-          VERSION=$(grep '^version =' Cargo.toml | head -n1 | cut -d'"' -f2)
-          gradle -p android assembleRelease
-          mkdir -p artifacts
-          cp android/app/build/outputs/apk/release/app-release.apk "artifacts/Tuffcord-${VERSION}-android.apk"
-          ls -lh artifacts/
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: android-artifacts
-          path: artifacts/*
-
   publish-release:
-    needs: [build-linux, build-windows, build-android]
+    needs: [build-linux, build-windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -252,5 +207,5 @@ jobs:
           gh release create "$TAG" release-files/* \
             --repo "${{ github.repository }}" \
             --title "Tuffcord $TAG" \
-            --notes "Standalone pure-Rust Tuffcord release powered by CEF (full WebRTC voice & screen sharing), Vencord plugins & Cloud sync, ColorOS 17 theme option, Linux Wayland/PipeWire black-line fixes, and Android APK." \
+            --notes "Standalone pure-Rust Tuffcord Desktop release (.AppImage, .rpm, Windows .exe) powered by CEF (full WebRTC voice & screen sharing), Vencord plugins & Cloud sync fix, ColorOS 17 theme, and Linux Wayland/PipeWire screenshare fixes. Android app moved to https://github.com/FluffyBento/Tuffcord-Mobile" \
             --latest
