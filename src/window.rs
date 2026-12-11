@@ -38,7 +38,7 @@ fn load_window_icon() -> Option<WindowIcon> {
     WindowIcon::from_rgba(img.into_raw(), w, h).ok()
 }
 
-pub fn build_init_script(ipc: &IpcState, vencord_dir: &Path) -> String {
+pub fn build_init_scripts(ipc: &IpcState, vencord_dir: &Path) -> Vec<String> {
     let bootstrap = ipc.build_bootstrap(vencord_dir);
     let bootstrap_json = serde_json::to_string(&bootstrap).unwrap_or_else(|_| "{}".into());
 
@@ -47,7 +47,7 @@ pub fn build_init_script(ipc: &IpcState, vencord_dir: &Path) -> String {
     let vencord_js = vencord::read_vencord_renderer_js(vencord_dir).unwrap_or_default();
     let tuffcord_renderer = include_str!("assets/tuffcord_renderer.js");
 
-    format!(
+    let pre_script = format!(
         r#"(function() {{
 if (!/(^|\.)discord\.com$/.test(location.hostname)) return;
 if (window.__TUFFCORD_BOOTSTRAPPED__) return;
@@ -59,14 +59,37 @@ try {{
 try {{
 {screenshare_fix}
 }} catch (e) {{ console.error("[Tuffcord] screenshare_fix error:", e); }}
-try {{
-{vencord_js}
-}} catch (e) {{ console.error("[Tuffcord] vencord error:", e); }}
+}})();"#,
+    );
+
+    // Vencord defines `var Vencord = ...` at top-level; keep it out of an IIFE so `window.Vencord` is global.
+    let vencord_script = if vencord_js.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "if (/(^|\\.)discord\\.com$/.test(location.hostname) && !window.Vencord) {{\n\
+             {vencord_js}\n\
+             if (typeof Vencord !== 'undefined') window.Vencord = Vencord;\n\
+             }}"
+        )
+    };
+
+    let post_script = format!(
+        r#"(function() {{
+if (!/(^|\.)discord\.com$/.test(location.hostname)) return;
+if (window.__TUFFCORD_RENDERER_RAN__) return;
+window.__TUFFCORD_RENDERER_RAN__ = true;
 try {{
 {tuffcord_renderer}
 }} catch (e) {{ console.error("[Tuffcord] renderer error:", e); }}
 }})();"#,
-    )
+    );
+
+    if vencord_script.is_empty() {
+        vec![pre_script, post_script]
+    } else {
+        vec![pre_script, vencord_script, post_script]
+    }
 }
 
 pub struct MainWindowHandle {
@@ -117,16 +140,14 @@ pub fn create_main_window(
         .map_err(|e| format!("Failed to create window: {e}"))?;
 
     let mut web_context = WebContext::new(Some(session_data_dir()));
-    let init_script = build_init_script(ipc, vencord_dir);
+    let init_scripts = build_init_scripts(ipc, vencord_dir);
 
     let ipc_handler_state = ipc.clone();
     let open_links_in_app = settings.open_links_with_electron;
 
-    let builder = WebViewBuilder::new_with_web_context(&mut web_context)
-        .with_url(&initial_url)
+    let mut builder = WebViewBuilder::new_with_web_context(&mut web_context)
         .with_user_agent(user_agent)
         .with_devtools(true)
-        .with_initialization_script(&init_script)
         .with_ipc_handler(move |req| {
             ipc_handler_state.handle_message(req.body());
         })
@@ -138,6 +159,10 @@ pub fn create_main_window(
                 NewWindowResponse::Deny
             }
         });
+
+    for script in init_scripts {
+        builder = builder.with_initialization_script(&script);
+    }
 
     #[cfg(not(target_os = "linux"))]
     let builder = builder.with_navigation_handler(move |url| {
@@ -170,6 +195,11 @@ pub fn create_main_window(
 
     #[cfg(target_os = "linux")]
     configure_webkit_gtk(&webview, &settings);
+
+    // Load Discord AFTER WebKitSettings (enable_webrtc, enable_media_stream, cookies, policy) are configured
+    if let Err(err) = webview.load_url(&initial_url) {
+        return Err(format!("Failed to load initial URL {initial_url}: {err}"));
+    }
 
     info!("Main window created -> {initial_url}");
     Ok(MainWindowHandle {
@@ -215,11 +245,19 @@ fn configure_webkit_gtk(webview: &WebView, settings: &crate::settings::TuffcordS
         wk_settings.set_enable_smooth_scrolling(!settings.disable_smooth_scroll);
         wk_settings.set_enable_developer_extras(true);
         wk_settings.set_javascript_can_access_clipboard(true);
+        if std::env::var_os("TUFFCORD_DEBUG_CONSOLE").is_some() {
+            wk_settings.set_enable_write_console_messages_to_stdout(true);
+        }
         wk_settings.set_hardware_acceleration_policy(if settings.hardware_acceleration {
             HardwareAccelerationPolicy::Always
         } else {
             HardwareAccelerationPolicy::Never
         });
+        info!(
+            webrtc = wk_settings.enables_webrtc(),
+            media_stream = wk_settings.enables_media_stream(),
+            "WebKitGTK media settings applied"
+        );
     }
 
     // Only intercept explicit user link clicks to external sites; never block login/captcha iframes or redirects
