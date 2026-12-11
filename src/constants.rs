@@ -36,6 +36,34 @@ pub fn is_discord_url(raw: &str) -> bool {
     DISCORD_HOSTNAMES.contains(&host)
 }
 
+/// Domains allowed inside the embedded WebView (Discord + login captcha/challenge/auth frames)
+pub fn is_allowed_embedded_url(raw: &str) -> bool {
+    if raw.starts_with("about:") || raw.starts_with("blob:") || raw.starts_with("data:") {
+        return true;
+    }
+    let Ok(parsed) = Url::parse(raw) else {
+        return false;
+    };
+    if parsed.scheme() != "https" {
+        return false;
+    }
+    let Some(host) = parsed.host_str() else {
+        return false;
+    };
+    let h = host.to_ascii_lowercase();
+    h == "discord.com"
+        || h.ends_with(".discord.com")
+        || h == "discordapp.com"
+        || h.ends_with(".discordapp.com")
+        || h.ends_with(".discordapp.net")
+        || h == "hcaptcha.com"
+        || h.ends_with(".hcaptcha.com")
+        || h.ends_with(".cloudflare.com")
+        || h == "accounts.google.com"
+        || h.ends_with(".gstatic.com")
+        || h == "appleid.apple.com"
+}
+
 pub fn user_agent() -> String {
     format!("{APP_NAME}/{APP_VERSION} ({REPO_URL})")
 }
@@ -51,10 +79,11 @@ pub fn browser_user_agent(custom: Option<&str>, os_override: Option<&str>) -> St
     } else {
         "linux"
     });
+    let ver = "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36";
     match platform {
-        "darwin" => "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15".to_string(),
-        "windows" => "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36".to_string(),
-        _ => "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15".to_string(),
+        "darwin" => format!("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) {ver}"),
+        "windows" => format!("Mozilla/5.0 (Windows NT 10.0; Win64; x64) {ver}"),
+        _ => format!("Mozilla/5.0 (X11; Linux x86_64) {ver}"),
     }
 }
 
@@ -187,6 +216,14 @@ mod tests {
         assert!(!is_discord_url("http://discord.com/channels/@me"));
         assert!(!is_discord_url("https://evil-discord.com/channels/@me"));
         assert!(!is_discord_url("javascript:alert(1)"));
+    }
+
+    #[test]
+    fn allows_login_captcha_and_discord_subdomains_in_embed() {
+        assert!(is_allowed_embedded_url("https://newassets.hcaptcha.com/captcha/v1/123"));
+        assert!(is_allowed_embedded_url("https://challenges.cloudflare.com/turnstile"));
+        assert!(is_allowed_embedded_url("https://cdn.discordapp.com/assets/app.js"));
+        assert!(!is_allowed_embedded_url("https://example.com/"));
     }
 
     #[test]

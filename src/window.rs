@@ -5,8 +5,8 @@
  */
 
 use crate::constants::{
-    is_discord_url, session_data_dir, APP_NAME, DEFAULT_HEIGHT, DEFAULT_WIDTH, MIN_HEIGHT,
-    MIN_WIDTH,
+    is_allowed_embedded_url, is_discord_url, session_data_dir, APP_NAME, DEFAULT_HEIGHT,
+    DEFAULT_WIDTH, MIN_HEIGHT, MIN_WIDTH,
 };
 use crate::ipc::{open_external_url, AppCommand, IpcState};
 use crate::settings::{SettingsStore, WindowBounds};
@@ -130,24 +130,23 @@ pub fn create_main_window(
         .with_ipc_handler(move |req| {
             ipc_handler_state.handle_message(req.body());
         })
-        .with_navigation_handler(move |url| {
-            if is_discord_url(&url) || url.starts_with("about:") || url.starts_with("blob:") {
-                return true;
-            }
-            if open_links_in_app {
-                return true;
-            }
-            let _ = open_external_url(&url);
-            false
-        })
-        .with_new_window_req_handler(|url, _features| {
-            if is_discord_url(&url) {
+        .with_new_window_req_handler(move |url, _features| {
+            if is_allowed_embedded_url(&url) || open_links_in_app {
                 NewWindowResponse::Allow
             } else {
                 let _ = open_external_url(&url);
                 NewWindowResponse::Deny
             }
         });
+
+    #[cfg(not(target_os = "linux"))]
+    let builder = builder.with_navigation_handler(move |url| {
+        if is_allowed_embedded_url(&url) || open_links_in_app {
+            return true;
+        }
+        let _ = open_external_url(&url);
+        false
+    });
 
     #[cfg(target_os = "linux")]
     let webview = {
@@ -184,9 +183,11 @@ pub fn create_main_window(
 fn configure_webkit_gtk(webview: &WebView, settings: &crate::settings::TuffcordSettings) {
     use gtk::prelude::{Cast, ObjectExt};
     use webkit2gtk::{
-        CacheModel, HardwareAccelerationPolicy, NotificationPermissionRequest, PermissionRequestExt,
-        SettingsExt, UserMediaPermissionRequest, UserMediaPermissionRequestExt, WebContextExt,
-        WebViewExt,
+        CacheModel, CookieAcceptPolicy, CookieManagerExt, HardwareAccelerationPolicy,
+        NavigationPolicyDecision, NavigationPolicyDecisionExt, NavigationType,
+        NotificationPermissionRequest, PermissionRequestExt, PolicyDecisionExt, PolicyDecisionType,
+        SettingsExt, URIRequestExt, UserMediaPermissionRequest, UserMediaPermissionRequestExt,
+        WebContextExt, WebViewExt,
     };
     use wry::WebViewExtUnix;
 
@@ -195,6 +196,10 @@ fn configure_webkit_gtk(webview: &WebView, settings: &crate::settings::TuffcordS
     if let Some(ctx) = wk.context() {
         // DocumentBrowser keeps decoded page caches compact to eliminate Electron-like RAM bloat
         ctx.set_cache_model(CacheModel::DocumentBrowser);
+        if let Some(cm) = ctx.cookie_manager() {
+            // Allow auth/captcha challenge cookies (hCaptcha, Cloudflare, Discord subdomains) during login
+            cm.set_accept_policy(CookieAcceptPolicy::Always);
+        }
     }
 
     if let Some(wk_settings) = WebViewExt::settings(&wk) {
@@ -202,6 +207,11 @@ fn configure_webkit_gtk(webview: &WebView, settings: &crate::settings::TuffcordS
         wk_settings.set_enable_media_stream(true);
         wk_settings.set_enable_mediasource(true);
         wk_settings.set_enable_webaudio(true);
+        wk_settings.set_enable_webgl(true);
+        wk_settings.set_enable_html5_local_storage(true);
+        wk_settings.set_enable_html5_database(true);
+        wk_settings.set_enable_javascript(true);
+        wk_settings.set_enable_site_specific_quirks(true);
         wk_settings.set_enable_smooth_scrolling(!settings.disable_smooth_scroll);
         wk_settings.set_enable_developer_extras(true);
         wk_settings.set_javascript_can_access_clipboard(true);
@@ -211,6 +221,36 @@ fn configure_webkit_gtk(webview: &WebView, settings: &crate::settings::TuffcordS
             HardwareAccelerationPolicy::Never
         });
     }
+
+    // Only intercept explicit user link clicks to external sites; never block login/captcha iframes or redirects
+    let open_links_in_app = settings.open_links_with_electron;
+    wk.connect_decide_policy(move |_view, decision, decision_type| {
+        if decision_type != PolicyDecisionType::NavigationAction {
+            return false;
+        }
+        let Some(nav_policy) = decision.downcast_ref::<NavigationPolicyDecision>() else {
+            return false;
+        };
+        let Some(action) = nav_policy.navigation_action() else {
+            return false;
+        };
+        if action.navigation_type() != NavigationType::LinkClicked {
+            return false;
+        }
+        let Some(req) = action.request() else {
+            return false;
+        };
+        let Some(uri) = req.uri() else {
+            return false;
+        };
+        let uri_str = uri.as_str();
+        if open_links_in_app || is_allowed_embedded_url(uri_str) {
+            return false;
+        }
+        let _ = open_external_url(uri_str);
+        decision.ignore();
+        true
+    });
 
     wk.connect_load_changed(|view, event| {
         let uri = view.uri().map(|u| u.to_string()).unwrap_or_default();
