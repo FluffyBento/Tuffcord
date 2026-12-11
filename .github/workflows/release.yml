@@ -61,12 +61,14 @@ jobs:
           rsvg-convert -w 256 -h 256 build/icon.svg -o dev.fluffybento.tuffcord.png
 
           # Stage full CEF bundle + tuffcord binary
+          CEF_SRC=$(dirname "$(find target -type f -name 'icudtl.dat' | head -n1)")
+          echo "Using CEF runtime files from: $CEF_SRC"
           mkdir -p bundle
-          find target/release -maxdepth 1 \
-            \( -name 'tuffcord' -o -name '*.so*' -o -name '*.pak' -o -name '*.bin' -o -name '*.dat' -o -name 'vk_swiftshader_icd.json' \) \
-            -exec cp -P {} bundle/ \;
-          cp -r target/release/locales bundle/locales
+          cp -P "$CEF_SRC"/*.so* "$CEF_SRC"/*.pak "$CEF_SRC"/*.bin "$CEF_SRC"/*.dat "$CEF_SRC"/vk_swiftshader_icd.json bundle/
+          cp -r "$CEF_SRC/locales" bundle/locales
+          cp target/release/tuffcord bundle/tuffcord
           chmod +x bundle/tuffcord
+          strip --strip-unneeded bundle/*.so* bundle/tuffcord || true
 
           # 1. Build AppImage
           mkdir -p AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps AppDir/usr/share/icons/hicolor/scalable/apps
@@ -163,17 +165,23 @@ jobs:
         run: |
           $env:PATH += ";C:\Program Files\NASM;C:\Program Files (x86)\NSIS"
           cargo build --release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
 
+          $cefDir = (Get-ChildItem -Path target -Filter icudtl.dat -Recurse | Select-Object -First 1).DirectoryName
+          if (-not $cefDir) { throw "Could not locate CEF runtime directory in target/" }
+          Write-Host "Using CEF runtime directory: $cefDir"
+
           New-Item -ItemType Directory -Force -Path win-dist, artifacts | Out-Null
-          Get-ChildItem target\release -File | Where-Object {
-            $_.Name -eq 'tuffcord.exe' -or
+          Copy-Item target\release\tuffcord.exe win-dist\
+          Get-ChildItem -Path $cefDir -File | Where-Object {
             $_.Extension -in @('.dll', '.pak', '.bin', '.dat') -or
             $_.Name -eq 'vk_swiftshader_icd.json'
           } | Copy-Item -Destination win-dist
-          Copy-Item -Recurse target\release\locales win-dist\locales
+          Copy-Item -Recurse (Join-Path $cefDir "locales") win-dist\locales
 
           makensis /DVERSION=$version build\installer.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-ChildItem artifacts
 
       - uses: actions/upload-artifact@v4

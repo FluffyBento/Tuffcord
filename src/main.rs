@@ -36,7 +36,9 @@ use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::sync::{Arc, RwLock};
 use tokio::sync::mpsc::{self, UnboundedSender};
-use tracing::{info, warn};
+use tracing::info;
+#[cfg(unix)]
+use tracing::warn;
 use url::Url;
 use window::{
     discord_branch_url, init_ui_state, post_app_command, take_relaunch_flag, TuffcordApp, UiState,
@@ -134,7 +136,7 @@ fn main() {
         #[cfg(target_os = "linux")]
         let gpu = linux::gpu::diagnose_gpu_environment(&settings, &cli);
         #[cfg(not(target_os = "linux"))]
-        let gpu = Default::default();
+        let gpu = gpu_info::GpuDiagnostics::default();
         let ua = browser_user_agent(None, None);
         let mut sub_app = TuffcordApp::new(settings, cli, gpu, None, ua);
         let code = cef::execute_process(Some(main_args), Some(&mut sub_app), std::ptr::null_mut());
