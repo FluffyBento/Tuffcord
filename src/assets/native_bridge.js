@@ -6,7 +6,9 @@
 (function () {
     const BOOT = window.__TUFFCORD_BOOTSTRAP__ || {};
     let cachedSettings = Object.assign({}, BOOT.settings || {});
-    let cachedVencordSettings = JSON.stringify(BOOT.vencordSettings || {});
+    let cachedVencordSettings = (BOOT.vencordSettings && typeof BOOT.vencordSettings === "object")
+        ? BOOT.vencordSettings
+        : {};
     let cachedQuickCss = String(BOOT.quickCss || "");
     const quickCssListeners = new Set();
     const themeListeners = new Set();
@@ -119,8 +121,12 @@
         settings: {
             get: () => cachedVencordSettings,
             set: async (settings, _path) => {
-                cachedVencordSettings = typeof settings === "string" ? settings : JSON.stringify(settings, null, 4);
-                return invoke("VencordSetSettings", cachedVencordSettings);
+                if (typeof settings === "string") {
+                    try { cachedVencordSettings = JSON.parse(settings); } catch (_) {}
+                    return invoke("VencordSetSettings", settings);
+                }
+                cachedVencordSettings = settings && typeof settings === "object" ? settings : {};
+                return invoke("VencordSetSettings", JSON.stringify(cachedVencordSettings, null, 4));
             },
             openFolder: async () => invoke("VencordOpenSettingsFolder")
         },

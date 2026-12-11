@@ -68,6 +68,7 @@ pub fn configure_pre_gtk_environment(settings: &TuffcordSettings, cli: &CliArgs)
         }
     }
 
+    let has_nvidia = vendors.iter().any(|v| v == "NVIDIA");
     let fix_black_lines = cli.fix_screenshare || settings.screenshare_fix_black_lines;
     let mut dmabuf_sink_disabled = false;
     let mut videoconvert_scale_forced = false;
@@ -85,7 +86,8 @@ pub fn configure_pre_gtk_environment(settings: &TuffcordSettings, cli: &CliArgs)
         videoconvert_scale_forced = true;
 
         let mode = settings.screenshare_capture_mode.as_str();
-        if mode == "shm-only" {
+        // WebKitGTK's DMA-BUF renderer is a frequent crash/blank-render trigger on Wayland + NVIDIA / hybrid GPUs
+        if mode == "shm-only" || (mode != "off" && wayland && (is_hybrid_gpu || has_nvidia)) {
             unsafe {
                 std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
             }

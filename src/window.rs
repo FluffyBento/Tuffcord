@@ -53,10 +53,18 @@ if (!/(^|\.)discord\.com$/.test(location.hostname)) return;
 if (window.__TUFFCORD_BOOTSTRAPPED__) return;
 window.__TUFFCORD_BOOTSTRAPPED__ = true;
 window.__TUFFCORD_BOOTSTRAP__ = {bootstrap_json};
+try {{
 {native_bridge}
+}} catch (e) {{ console.error("[Tuffcord] native_bridge error:", e); }}
+try {{
 {screenshare_fix}
+}} catch (e) {{ console.error("[Tuffcord] screenshare_fix error:", e); }}
+try {{
 {vencord_js}
+}} catch (e) {{ console.error("[Tuffcord] vencord error:", e); }}
+try {{
 {tuffcord_renderer}
+}} catch (e) {{ console.error("[Tuffcord] renderer error:", e); }}
 }})();"#,
     )
 }
@@ -143,16 +151,17 @@ pub fn create_main_window(
 
     #[cfg(target_os = "linux")]
     let webview = {
-        use gtk::prelude::{ContainerExt, WidgetExt};
+        use gtk::prelude::WidgetExt;
         use tao::platform::unix::WindowExtUnix;
         use wry::WebViewBuilderExtUnix;
-        let gtk_win = window.gtk_window();
-        let vbox = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        gtk_win.add(&vbox);
+        let vbox = window
+            .default_vbox()
+            .ok_or_else(|| "GTK window missing default_vbox".to_string())?;
+        let wv = builder
+            .build_gtk(vbox)
+            .map_err(|e| format!("Failed to build WebKitGTK WebView: {e}"))?;
         vbox.show_all();
-        builder
-            .build_gtk(&vbox)
-            .map_err(|e| format!("Failed to build WebKitGTK WebView: {e}"))?
+        wv
     };
 
     #[cfg(not(target_os = "linux"))]
@@ -203,6 +212,15 @@ fn configure_webkit_gtk(webview: &WebView, settings: &crate::settings::TuffcordS
         });
     }
 
+    wk.connect_load_changed(|view, event| {
+        let uri = view.uri().map(|u| u.to_string()).unwrap_or_default();
+        tracing::debug!(?event, uri = %uri, "WebKit load state changed");
+    });
+
+    wk.connect_web_process_terminated(|_view, reason| {
+        tracing::error!(?reason, "WebKit web process terminated");
+    });
+
     wk.connect_permission_request(|view, request| {
         let uri = view.uri().map(|u| u.to_string()).unwrap_or_default();
         if !is_discord_url(&uri) {
@@ -250,14 +268,13 @@ pub fn open_about_window(event_loop: &EventLoopWindowTarget<AppCommand>) -> Opti
 
     #[cfg(target_os = "linux")]
     let wv = {
-        use gtk::prelude::{ContainerExt, WidgetExt};
+        use gtk::prelude::WidgetExt;
         use tao::platform::unix::WindowExtUnix;
         use wry::WebViewBuilderExtUnix;
-        let gtk_win = win.gtk_window();
-        let vbox = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        gtk_win.add(&vbox);
+        let vbox = win.default_vbox()?;
+        let wv = builder.build_gtk(vbox).ok()?;
         vbox.show_all();
-        builder.build_gtk(&vbox).ok()?
+        wv
     };
 
     #[cfg(not(target_os = "linux"))]
