@@ -396,6 +396,24 @@
         const React = V.Webpack && V.Webpack.Common && V.Webpack.Common.React;
         if (!React) return false;
 
+        function TuffcordIcon(props) {
+            const w = (props && props.width) || 20;
+            const h = (props && props.height) || 20;
+            return React.createElement(
+                "svg",
+                {
+                    width: w,
+                    height: h,
+                    viewBox: "0 0 24 24",
+                    fill: "currentColor",
+                    className: props && props.className
+                },
+                React.createElement("path", {
+                    d: "M12 2L3.5 6.2V12C3.5 17.35 7.12 22.3 12 23.6C16.88 22.3 20.5 17.35 20.5 12V6.2L12 2ZM13.1 17H10.9V9.8H7.5V7.8H16.5V9.8H13.1V17Z"
+                })
+            );
+        }
+
         function TuffcordSettingsReactWrapper() {
             const ref = React.useRef(null);
             React.useEffect(() => {
@@ -410,7 +428,8 @@
             key: "tuffcord",
             title: "Tuffcord",
             panelTitle: "Tuffcord Settings",
-            Component: TuffcordSettingsReactWrapper
+            Component: TuffcordSettingsReactWrapper,
+            Icon: TuffcordIcon
         });
         return true;
     }

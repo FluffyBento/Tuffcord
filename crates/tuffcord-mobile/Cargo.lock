@@ -206,7 +206,7 @@ dependencies = [
 
 [[package]]
 name = "tuffcord-mobile"
-version = "1.8.0"
+version = "1.8.1"
 dependencies = [
  "jni",
  "serde",

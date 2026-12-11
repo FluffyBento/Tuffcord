@@ -8,26 +8,26 @@
 html.tuffcord-coloros17 {
     --cos-accent: #2563eb;
     --cos-accent-2: #38bdf8;
-    --cos-accent-soft: rgba(37, 99, 235, 0.24);
-    --cos-accent-glow: rgba(56, 189, 248, 0.34);
+    --cos-accent-soft: rgba(37, 99, 235, 0.22);
+    --cos-accent-glow: rgba(56, 189, 248, 0.30);
     --cos-bg-canvas: #070b14;
-    --cos-bg-panel: rgba(16, 24, 42, 0.56);
-    --cos-bg-sidebar: rgba(13, 20, 36, 0.62);
-    --cos-bg-elevated: rgba(24, 35, 58, 0.68);
-    --cos-bg-popout: rgba(14, 21, 38, 0.86);
-    --cos-border: rgba(255, 255, 255, 0.11);
-    --cos-border-top: rgba(255, 255, 255, 0.24);
+    --cos-bg-panel: rgba(15, 23, 42, 0.62);
+    --cos-bg-sidebar: rgba(12, 19, 35, 0.66);
+    --cos-bg-elevated: rgba(23, 34, 58, 0.72);
+    --cos-bg-popout: rgba(14, 21, 38, 0.90);
+    --cos-border: rgba(255, 255, 255, 0.08);
+    --cos-border-top: rgba(255, 255, 255, 0.18);
     --cos-blur: 24px;
-    --cos-radius-xl: 22px;
-    --cos-radius-lg: 18px;
-    --cos-radius-md: 14px;
-    --cos-radius-sm: 11px;
+    --cos-radius-xl: 20px;
+    --cos-radius-lg: 16px;
+    --cos-radius-md: 13px;
+    --cos-radius-sm: 10px;
     --cos-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
     /* Legacy + 2025/2026 Visual Refresh Discord Surface Tokens */
     --background-base-lowest: transparent !important;
-    --background-base-low: var(--cos-bg-sidebar) !important;
-    --background-base-lower: var(--cos-bg-panel) !important;
+    --background-base-low: transparent !important;
+    --background-base-lower: transparent !important;
     --bg-base-primary: transparent !important;
     --bg-base-secondary: transparent !important;
     --bg-base-tertiary: transparent !important;
@@ -56,43 +56,43 @@ html.tuffcord-coloros17 {
 html.tuffcord-coloros17[data-coloros-accent="jade-emerald"] {
     --cos-accent: #059669;
     --cos-accent-2: #34d399;
-    --cos-accent-soft: rgba(16, 185, 129, 0.24);
-    --cos-accent-glow: rgba(52, 211, 153, 0.34);
+    --cos-accent-soft: rgba(16, 185, 129, 0.22);
+    --cos-accent-glow: rgba(52, 211, 153, 0.30);
 }
 
 html.tuffcord-coloros17[data-coloros-accent="sunset-coral"] {
     --cos-accent: #ea580c;
     --cos-accent-2: #fb7185;
-    --cos-accent-soft: rgba(249, 115, 22, 0.24);
-    --cos-accent-glow: rgba(251, 113, 133, 0.34);
+    --cos-accent-soft: rgba(249, 115, 22, 0.22);
+    --cos-accent-glow: rgba(251, 113, 133, 0.30);
 }
 
 html.tuffcord-coloros17[data-coloros-accent="orchid-violet"] {
     --cos-accent: #7c3aed;
     --cos-accent-2: #c084fc;
-    --cos-accent-soft: rgba(139, 92, 246, 0.24);
-    --cos-accent-glow: rgba(192, 132, 252, 0.34);
+    --cos-accent-soft: rgba(139, 92, 246, 0.22);
+    --cos-accent-glow: rgba(192, 132, 252, 0.30);
 }
 
 html.tuffcord-coloros17[data-coloros-accent="titanium-silver"] {
     --cos-accent: #64748b;
     --cos-accent-2: #e2e8f0;
-    --cos-accent-soft: rgba(148, 163, 184, 0.22);
-    --cos-accent-glow: rgba(226, 232, 240, 0.28);
+    --cos-accent-soft: rgba(148, 163, 184, 0.20);
+    --cos-accent-glow: rgba(226, 232, 240, 0.26);
 }
 
 html.tuffcord-coloros17[data-coloros-glass="subtle"] {
     --cos-blur: 12px;
-    --cos-bg-panel: rgba(15, 22, 38, 0.80);
-    --cos-bg-sidebar: rgba(12, 18, 32, 0.84);
-    --cos-bg-elevated: rgba(22, 32, 52, 0.86);
+    --cos-bg-panel: rgba(15, 22, 38, 0.82);
+    --cos-bg-sidebar: rgba(12, 18, 32, 0.86);
+    --cos-bg-elevated: rgba(22, 32, 52, 0.88);
 }
 
 html.tuffcord-coloros17[data-coloros-glass="vivid"] {
     --cos-blur: 32px;
-    --cos-bg-panel: rgba(16, 24, 44, 0.42);
-    --cos-bg-sidebar: rgba(13, 20, 38, 0.48);
-    --cos-bg-elevated: rgba(24, 36, 62, 0.52);
+    --cos-bg-panel: rgba(16, 24, 44, 0.44);
+    --cos-bg-sidebar: rgba(13, 20, 38, 0.50);
+    --cos-bg-elevated: rgba(24, 36, 62, 0.54);
 }
 
 html.tuffcord-coloros17.theme-light {
@@ -117,20 +117,32 @@ html.tuffcord-coloros17 [class*="app_"] {
         var(--cos-bg-canvas) !important;
 }
 
-/* Clear opaque outer wrappers so ambient gradient peeks around floating glass cards */
+/* Clear opaque inner wrappers so every glass card reveals the aurora canvas uniformly */
 html.tuffcord-coloros17 [class*="bg_"],
 html.tuffcord-coloros17 [class*="layers_"],
 html.tuffcord-coloros17 [class*="layer_"],
 html.tuffcord-coloros17 [class*="base_"],
+html.tuffcord-coloros17 [class*="bar_"],
 html.tuffcord-coloros17 [class*="content_"],
 html.tuffcord-coloros17 [class*="sidebar_"],
-html.tuffcord-coloros17 [class*="chat_"] {
+html.tuffcord-coloros17 [class*="sidebarList_"] > *,
+html.tuffcord-coloros17 [class*="sidebarList_"] [class*="scroller_"],
+html.tuffcord-coloros17 nav[class*="privateChannels_"] [class*="scroller_"],
+html.tuffcord-coloros17 nav[class*="guilds_"] [class*="scroller_"],
+html.tuffcord-coloros17 [class*="chat_"],
+html.tuffcord-coloros17 main[class*="chatContent_"],
+html.tuffcord-coloros17 main[class*="chatContent_"] [class*="scroller_"],
+html.tuffcord-coloros17 [class*="peopleColumn_"],
+html.tuffcord-coloros17 [class*="nowPlayingColumn_"],
+html.tuffcord-coloros17 [class*="tabBody_"],
+html.tuffcord-coloros17 [class*="panels_"] > div {
     background: transparent !important;
     background-color: transparent !important;
 }
 
+/* Outer layout breathing room */
 html.tuffcord-coloros17 [class*="base_"] {
-    padding: 8px !important;
+    padding: 4px 10px 10px 10px !important;
     gap: 8px !important;
 }
 
@@ -144,15 +156,14 @@ html.tuffcord-coloros17 nav[class*="guilds_"] {
     border-radius: var(--cos-radius-xl) !important;
     box-shadow:
         inset 0 1px 0 var(--cos-border-top),
-        0 12px 34px rgba(0, 0, 0, 0.32) !important;
-    margin: 2px 4px 2px 0 !important;
+        0 10px 28px rgba(0, 0, 0, 0.28) !important;
+    margin-right: 6px !important;
     overflow: hidden !important;
 }
 
-/* Channel List / DM List Container (2026 sidebarList_ & privateChannels_) */
+/* Channel List / DM List Container (single crisp frosted glass card) */
 html.tuffcord-coloros17 [class*="sidebarList_"],
-html.tuffcord-coloros17 nav[class*="privateChannels_"],
-html.tuffcord-coloros17 [class*="sidebar_"] > div:first-child:not([class*="panels_"]) {
+html.tuffcord-coloros17 nav[class*="privateChannels_"] {
     background: var(--cos-bg-sidebar) !important;
     backdrop-filter: blur(var(--cos-blur)) saturate(180%) !important;
     -webkit-backdrop-filter: blur(var(--cos-blur)) saturate(180%) !important;
@@ -161,7 +172,7 @@ html.tuffcord-coloros17 [class*="sidebar_"] > div:first-child:not([class*="panel
     border-radius: var(--cos-radius-xl) !important;
     box-shadow:
         inset 0 1px 0 var(--cos-border-top),
-        0 12px 34px rgba(0, 0, 0, 0.28) !important;
+        0 10px 28px rgba(0, 0, 0, 0.26) !important;
     overflow: hidden !important;
 }
 
@@ -176,18 +187,12 @@ html.tuffcord-coloros17 [class*="panels_"] {
     border-radius: var(--cos-radius-lg) !important;
     box-shadow:
         inset 0 1px 0 var(--cos-border-top),
-        0 10px 28px rgba(0, 0, 0, 0.34) !important;
+        0 8px 24px rgba(0, 0, 0, 0.30) !important;
     margin-top: 8px !important;
     overflow: hidden !important;
 }
 
-html.tuffcord-coloros17 [class*="panels_"] > div {
-    background: transparent !important;
-}
-
-/* Main Chat Surface Card */
-html.tuffcord-coloros17 main[class*="chatContent_"],
-html.tuffcord-coloros17 [class*="chat_"] > [class*="content_"],
+/* Single Unified Right-Side Liquid Glass Workspace Card (Chat, Friends, Stage, Forums) */
 html.tuffcord-coloros17 [class*="page_"] {
     background: var(--cos-bg-panel) !important;
     backdrop-filter: blur(var(--cos-blur)) saturate(180%) !important;
@@ -197,29 +202,37 @@ html.tuffcord-coloros17 [class*="page_"] {
     border-radius: var(--cos-radius-xl) !important;
     box-shadow:
         inset 0 1px 0 var(--cos-border-top),
-        0 14px 38px rgba(0, 0, 0, 0.30) !important;
+        0 12px 34px rgba(0, 0, 0, 0.28) !important;
     margin-left: 8px !important;
     overflow: hidden !important;
 }
 
-/* Floating Glass Channel Header Bar */
+/* Channel / Friends Header Bar sits cleanly inside page_ with zero double borders */
 html.tuffcord-coloros17 section[class*="title_"][class*="container_"],
 html.tuffcord-coloros17 [class*="chat_"] > section[class*="title_"] {
-    background: rgba(20, 30, 52, 0.55) !important;
-    backdrop-filter: blur(18px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(18px) saturate(180%) !important;
+    background: rgba(20, 30, 52, 0.38) !important;
+    backdrop-filter: blur(14px) saturate(175%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(175%) !important;
     border-bottom: 1px solid var(--cos-border) !important;
-    margin-left: 8px !important;
-    border-radius: var(--cos-radius-lg) var(--cos-radius-lg) 0 0 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
 }
 
-/* Member List Glass Card */
+/* Member List & Active Now Right Rail inside page_ */
 html.tuffcord-coloros17 aside[class*="membersWrap_"],
-html.tuffcord-coloros17 div[class*="members_"] {
-    background: var(--cos-bg-sidebar) !important;
-    backdrop-filter: blur(var(--cos-blur)) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(var(--cos-blur)) saturate(180%) !important;
+html.tuffcord-coloros17 div[class*="members_"],
+html.tuffcord-coloros17 [class*="nowPlayingColumn_"] {
+    background: rgba(11, 17, 32, 0.36) !important;
     border-left: 1px solid var(--cos-border) !important;
+}
+
+/* Search & Active Now Subtle Glass Cards */
+html.tuffcord-coloros17 [class*="searchBar_"],
+html.tuffcord-coloros17 [class*="itemCard_"] {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid var(--cos-border) !important;
+    border-radius: var(--cos-radius-md) !important;
 }
 
 /* ColorOS 17 Squircle Server Icons */
@@ -239,7 +252,6 @@ html.tuffcord-coloros17 div[class*="listItem_"]:hover foreignObject {
 html.tuffcord-coloros17 a[class*="link_"],
 html.tuffcord-coloros17 div[class*="interactive_"] {
     border-radius: var(--cos-radius-md) !important;
-    margin: 1px 6px !important;
     transition: background 200ms var(--cos-ease), transform 200ms var(--cos-ease), box-shadow 200ms var(--cos-ease) !important;
 }
 
@@ -265,7 +277,6 @@ html.tuffcord-coloros17 pre > code {
 }
 
 /* Floating Luminous Glass Chat Input Capsule */
-html.tuffcord-coloros17 [class*="channelTextArea_"],
 html.tuffcord-coloros17 form[class*="form_"] div[class*="scrollableContainer_"] {
     background: var(--cos-bg-elevated) !important;
     border: 1px solid var(--cos-border) !important;
@@ -275,7 +286,7 @@ html.tuffcord-coloros17 form[class*="form_"] div[class*="scrollableContainer_"] 
     -webkit-backdrop-filter: blur(18px) saturate(180%) !important;
     box-shadow:
         inset 0 1px 0 var(--cos-border-top),
-        0 10px 26px rgba(0, 0, 0, 0.24) !important;
+        0 8px 22px rgba(0, 0, 0, 0.22) !important;
 }
 
 /* Elevated ColorOS Liquid Glass Modals, Popouts & Menus */

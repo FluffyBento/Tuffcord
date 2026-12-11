@@ -172,7 +172,7 @@ class MainActivity : Activity() {
             instanceFollowRedirects = true
             connectTimeout = 10000
             readTimeout = 15000
-            setRequestProperty("User-Agent", "Tuffcord/1.8.0")
+            setRequestProperty("User-Agent", "Tuffcord/1.8.1")
         }
         return conn.inputStream.bufferedReader().use { it.readText() }
     }
