@@ -26,7 +26,12 @@ pub struct MobileSettings {
     pub hardware_acceleration: bool,
     pub screenshare_fix_black_lines: bool,
     pub screenshare_capture_mode: String,
+    pub screenshare_align_dimensions: bool,
     pub screenshare_safe_encoder: bool,
+    pub screenshare_resolution: u32,
+    pub screenshare_fps: u32,
+    pub screenshare_audio_mode: String,
+    pub screenshare_ask_before_share: bool,
     pub hardware_video_encoding: bool,
 }
 
@@ -41,7 +46,12 @@ impl Default for MobileSettings {
             hardware_acceleration: true,
             screenshare_fix_black_lines: false,
             screenshare_capture_mode: "auto".to_string(),
+            screenshare_align_dimensions: true,
             screenshare_safe_encoder: false,
+            screenshare_resolution: 1080,
+            screenshare_fps: 30,
+            screenshare_audio_mode: "none".to_string(),
+            screenshare_ask_before_share: true,
             hardware_video_encoding: true,
         }
     }

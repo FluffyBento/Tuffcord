@@ -156,6 +156,18 @@ pub struct TuffcordSettings {
     /// Prefer clean software WebRTC encoding when VA-API/NVENC DMA-BUF causes scanline artifacts
     #[serde(default = "default_true")]
     pub screenshare_safe_encoder: bool,
+    /// Preferred stream vertical resolution (720, 1080, 1440, or 0 for native source)
+    #[serde(default = "default_screenshare_resolution")]
+    pub screenshare_resolution: u32,
+    /// Preferred stream FPS (15, 30, 60)
+    #[serde(default = "default_screenshare_fps")]
+    pub screenshare_fps: u32,
+    /// Default stream audio behavior: "ask" | "none" | "app" | "system" | "browser"
+    #[serde(default = "default_screenshare_audio_mode")]
+    pub screenshare_audio_mode: String,
+    /// Show Tuffcord Pre-Stream setup dialog before starting a screen share
+    #[serde(default = "default_true")]
+    pub screenshare_ask_before_share: bool,
 
     /// Microphone input gain multiplier (1.0 = 100%, up to 3.0 = 300%)
     #[serde(default = "default_mic_boost")]
@@ -188,6 +200,15 @@ fn default_coloros_glass() -> String {
 }
 fn default_capture_mode() -> String {
     "auto".to_string()
+}
+fn default_screenshare_resolution() -> u32 {
+    1080
+}
+fn default_screenshare_fps() -> u32 {
+    60
+}
+fn default_screenshare_audio_mode() -> String {
+    "none".to_string()
 }
 fn default_mic_boost() -> f32 {
     1.0
@@ -233,6 +254,10 @@ impl Default for TuffcordSettings {
             screenshare_capture_mode: default_capture_mode(),
             screenshare_align_dimensions: true,
             screenshare_safe_encoder: true,
+            screenshare_resolution: default_screenshare_resolution(),
+            screenshare_fps: default_screenshare_fps(),
+            screenshare_audio_mode: default_screenshare_audio_mode(),
+            screenshare_ask_before_share: true,
             mic_boost: default_mic_boost(),
             extra: HashMap::new(),
         }

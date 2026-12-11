@@ -450,6 +450,68 @@ html.tuffcord-coloros17 button[class*="lookFilled_"][class*="colorBrand_"]:hover
     text-align: center;
 }
 
+/* Live Stream Source Switcher & Pre-Stream App Audio Chips */
+#tuffcord-live-stream-bar {
+    position: fixed;
+    top: 12px;
+    right: 16px;
+    z-index: 99992;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(13, 20, 38, 0.88);
+    backdrop-filter: blur(20px) saturate(185%);
+    -webkit-backdrop-filter: blur(20px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    color: #f8fafc;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.tc-live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+}
+
+.tc-live-btn {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.10);
+    color: #fff;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tc-live-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.tc-live-danger {
+    background: rgba(239, 68, 68, 0.28);
+    border-color: rgba(239, 68, 68, 0.48);
+}
+
+.tc-ss-applist {
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.24);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tc-ss-apps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
 /* Mobile / Narrow Viewport Layout & Profile Overflow Fixes */
 @media (max-width: 768px) {
     html.tuffcord-coloros17 [class*="base_"] {
@@ -500,6 +562,17 @@ html.tuffcord-coloros17 button[class*="lookFilled_"][class*="colorBrand_"]:hover
     html.tuffcord-coloros17 form[class*="form_"] {
         padding-left: 8px !important;
         padding-right: 8px !important;
+    }
+
+    .tuffcord-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .tuffcord-segmented {
+        flex-wrap: wrap;
+        justify-content: flex-start;
     }
 }
 

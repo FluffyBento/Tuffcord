@@ -399,8 +399,53 @@
             s.colorOsGlassIntensity || "balanced"
         );
 
-        // 2. Screenshare & Black-Line Fix
-        const streamCard = addGroup("Screen Share & Black-Line Fixes");
+        // 2. Screenshare Settings & Black-Line Fixes
+        const streamCard = addGroup("Screen Share Settings & Black-Line Fixes");
+        addSegmentedRow(
+            streamCard,
+            "screenshareResolution",
+            "Stream Resolution",
+            "Target vertical capture resolution (0 = Source native).",
+            [
+                { value: 720, label: "720p" },
+                { value: 1080, label: "1080p" },
+                { value: 1440, label: "1440p" },
+                { value: 0, label: "Source" }
+            ],
+            s.screenshareResolution !== undefined ? Number(s.screenshareResolution) : 1080
+        );
+        addSegmentedRow(
+            streamCard,
+            "screenshareFps",
+            "Stream Frame Rate",
+            "Preferred frames per second during screen sharing.",
+            [
+                { value: 15, label: "15 FPS" },
+                { value: 30, label: "30 FPS" },
+                { value: 60, label: "60 FPS" }
+            ],
+            Number(s.screenshareFps || 60)
+        );
+        addSegmentedRow(
+            streamCard,
+            "screenshareAudioMode",
+            "Default Stream Audio",
+            "Mute avoids sharing unwanted background audio; App Only uses PipeWire isolation on Linux.",
+            [
+                { value: "none", label: "Mute" },
+                { value: "app", label: "App Only" },
+                { value: "system", label: "System" },
+                { value: "browser", label: "Source" }
+            ],
+            s.screenshareAudioMode || "none"
+        );
+        addSwitchRow(
+            streamCard,
+            "screenshareAskBeforeShare",
+            "Show Screen Share Setup Popup",
+            "Ask for resolution, FPS, and per-app audio before starting a stream (plus live Switch Screen / App bar).",
+            true
+        );
         addSwitchRow(
             streamCard,
             "screenshareFixBlackLines",
