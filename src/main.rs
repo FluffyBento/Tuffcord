@@ -13,6 +13,7 @@ mod linux;
 mod rpc;
 mod settings;
 mod tray;
+mod updater;
 mod vencord;
 mod window;
 

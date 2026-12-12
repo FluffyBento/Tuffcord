@@ -1,6 +1,6 @@
 [package]
 name = "tuffcord"
-version = "1.8.7"
+version = "1.8.8"
 edition = "2024"
 description = "Tuffcord is a fast, standalone pure-Rust custom Discord desktop client with Vencord plugin & cloud sync support, an optional Liquid Glass theme, low RAM usage, and Linux Wayland/PipeWire screenshare fixes."
 license = "GPL-3.0-or-later"

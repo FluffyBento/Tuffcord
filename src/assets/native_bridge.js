@@ -373,6 +373,11 @@
         about: {
             open: () => invoke("OpenAboutWindow")
         },
+        updater: {
+            check: (force) => invoke("TuffcordCheckUpdate", { force: Boolean(force) }),
+            install: (info) => invoke("TuffcordInstallUpdate", info || {}),
+            dismiss: (mode, version) => invoke("TuffcordDismissUpdate", { mode, version })
+        },
         repairVencord: () => invoke("RepairVencord"),
         resetTuffcord: () => invoke("ResetTuffcord"),
         invoke

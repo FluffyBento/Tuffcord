@@ -133,6 +133,7 @@
                 <div class="tc-qd-actions">
                     <button type="button" id="tc-qd-bg" class="tc-qd-tile">${s.glassBackground === false ? "Default BG" : "Glass BG"}</button>
                     <button type="button" id="tc-qd-settings" class="tc-qd-tile">All Settings</button>
+                    <button type="button" id="tc-qd-update" class="tc-qd-tile">Check Updates</button>
                     <button type="button" id="tc-qd-statusbar" class="tc-qd-tile">${statusHidden ? "Show Status Bar" : "Hide Status Bar"}</button>
                     <button type="button" id="tc-qd-repair" class="tc-qd-tile">Repair Vencord</button>
                     <button type="button" id="tc-qd-reload" class="tc-qd-tile">Reload Discord</button>
@@ -175,6 +176,10 @@
             drawer.querySelector("#tc-qd-settings").onclick = () => {
                 closeDrawer();
                 window.__tuffcordOpenSettings && window.__tuffcordOpenSettings();
+            };
+            drawer.querySelector("#tc-qd-update").onclick = () => {
+                closeDrawer();
+                window.__tuffcordCheckUpdates && window.__tuffcordCheckUpdates(true);
             };
             drawer.querySelector("#tc-qd-statusbar").onclick = () => {
                 if (window.tuffcordAndroid && window.tuffcordAndroid.toggleStatusBar) {
@@ -538,10 +543,12 @@
         actionsRow.style.gap = "10px";
         actionsRow.style.flexWrap = "wrap";
         actionsRow.innerHTML = `
+            <button type="button" id="tc-check-update" class="tuffcord-seg-btn" style="background:linear-gradient(135deg,var(--cos-accent,#2563eb),var(--cos-accent-2,#38bdf8));color:#fff;padding:8px 14px">Check for Updates</button>
             <button type="button" id="tc-repair-vc" class="tuffcord-seg-btn" style="background:rgba(255,255,255,0.1);padding:8px 14px">Repair Vencord</button>
             <button type="button" id="tc-relaunch" class="tuffcord-seg-btn" style="background:rgba(255,255,255,0.1);padding:8px 14px">Relaunch Tuffcord</button>
             <button type="button" id="tc-about" class="tuffcord-seg-btn" style="background:rgba(255,255,255,0.1);padding:8px 14px">About Tuffcord</button>
         `;
+        actionsRow.querySelector("#tc-check-update").onclick = () => window.__tuffcordCheckUpdates && window.__tuffcordCheckUpdates(true);
         actionsRow.querySelector("#tc-repair-vc").onclick = () => window.TuffcordNative.repairVencord();
         actionsRow.querySelector("#tc-relaunch").onclick = () => window.TuffcordNative.app.relaunch();
         actionsRow.querySelector("#tc-about").onclick = () => window.TuffcordNative.about.open();
@@ -569,6 +576,129 @@
         renderSettingsDom(panel, () => backdrop.remove());
         document.body.appendChild(backdrop);
     };
+
+    function escapeHtml(str) {
+        return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function showUpdateModal(info) {
+        const prev = document.getElementById("tuffcord-update-backdrop");
+        if (prev) prev.remove();
+
+        const backdrop = document.createElement("div");
+        backdrop.id = "tuffcord-update-backdrop";
+        backdrop.className = "tuffcord-drawer-backdrop";
+
+        const panel = document.createElement("div");
+        panel.className = "tuffcord-drawer-panel";
+        panel.style.maxWidth = "460px";
+
+        const canDirectInstall = Boolean(info && info.downloadUrl && info.assetName);
+        const sizeMb = info && info.assetSize ? ` (${(info.assetSize / (1024 * 1024)).toFixed(1)} MB)` : "";
+        const notesHtml = info && info.notes
+            ? `<div class="tuffcord-card-group" style="margin-top:10px;max-height:170px;overflow:auto"><div class="tuffcord-group-title">What's New</div><pre style="margin:0;white-space:pre-wrap;font-family:inherit;font-size:12.5px;line-height:1.45;color:#cbd5e1">${escapeHtml(info.notes)}</pre></div>`
+            : "";
+
+        panel.innerHTML = `
+            <div class="tuffcord-hero-card">
+                <div class="tuffcord-hero-title">
+                    <span>Update Available</span>
+                    <span class="tuffcord-badge">v${escapeHtml(info.latestVersion)}</span>
+                </div>
+                <div class="tuffcord-row-desc">
+                    Installed: v${escapeHtml(info.currentVersion)} &rarr; Latest: v${escapeHtml(info.latestVersion)}${sizeMb}
+                </div>
+            </div>
+            ${notesHtml}
+            <div id="tc-upd-status" class="tuffcord-row-desc" style="margin-top:10px;min-height:18px;color:#93c5fd"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+                ${canDirectInstall ? `<button type="button" id="tc-upd-now" class="tuffcord-seg-btn" style="background:linear-gradient(135deg,var(--cos-accent,#2563eb),var(--cos-accent-2,#38bdf8));color:#fff;padding:9px 16px;font-weight:700">Update Now</button>` : ""}
+                <button type="button" id="tc-upd-open" class="tuffcord-seg-btn" style="background:rgba(255,255,255,0.12);padding:9px 14px">Release Page</button>
+                <button type="button" id="tc-upd-later" class="tuffcord-seg-btn" style="background:rgba(255,255,255,0.08);padding:9px 14px">Later</button>
+                <button type="button" id="tc-upd-skip" class="tuffcord-seg-btn" style="background:rgba(255,255,255,0.06);padding:9px 14px;color:#94a3b8">Skip</button>
+            </div>
+        `;
+
+        const statusEl = panel.querySelector("#tc-upd-status");
+        const nowBtn = panel.querySelector("#tc-upd-now");
+        if (nowBtn) {
+            nowBtn.onclick = async () => {
+                nowBtn.disabled = true;
+                nowBtn.textContent = "Downloading...";
+                statusEl.textContent = "Downloading update package...";
+                try {
+                    const res = await window.TuffcordNative.updater.install({
+                        downloadUrl: info.downloadUrl,
+                        assetName: info.assetName,
+                        htmlUrl: info.htmlUrl
+                    });
+                    statusEl.textContent = (res && res.message) || "Installer started.";
+                    nowBtn.textContent = "Installer Ready";
+                } catch (err) {
+                    statusEl.textContent = (err && err.message) || "Update failed.";
+                    nowBtn.disabled = false;
+                    nowBtn.textContent = "Retry Update";
+                }
+            };
+        }
+
+        panel.querySelector("#tc-upd-open").onclick = () => {
+            if (info && info.htmlUrl) {
+                window.VencordNative.native.openExternal(info.htmlUrl);
+            }
+            backdrop.remove();
+        };
+        panel.querySelector("#tc-upd-later").onclick = () => {
+            window.TuffcordNative.updater.dismiss("snooze", info.latestVersion).catch(() => {});
+            backdrop.remove();
+        };
+        panel.querySelector("#tc-upd-skip").onclick = () => {
+            window.TuffcordNative.updater.dismiss("ignore", info.latestVersion).catch(() => {});
+            backdrop.remove();
+        };
+
+        backdrop.onclick = (e) => {
+            if (e.target === backdrop) backdrop.remove();
+        };
+        backdrop.appendChild(panel);
+        document.body.appendChild(backdrop);
+    }
+
+    function showUpToDateToast(msg) {
+        const prev = document.getElementById("tc-upd-toast");
+        if (prev) prev.remove();
+        const toast = document.createElement("div");
+        toast.id = "tc-upd-toast";
+        toast.textContent = msg;
+        toast.style.cssText = "position:fixed;bottom:20px;right:20px;z-index:100000;padding:10px 16px;border-radius:14px;background:rgba(14,21,38,0.94);border:1px solid rgba(56,189,248,0.38);color:#e2e8f0;font-size:13px;font-weight:600;box-shadow:0 12px 32px rgba(0,0,0,0.45);";
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3500);
+    }
+
+    window.__tuffcordCheckUpdates = async function (manual) {
+        if (!window.TuffcordNative || !window.TuffcordNative.updater) return;
+        try {
+            const info = await window.TuffcordNative.updater.check(Boolean(manual));
+            if (info && info.hasUpdate && (!info.suppressed || manual)) {
+                showUpdateModal(info);
+            } else if (manual) {
+                const ver = (info && info.currentVersion) || BOOT.version || "";
+                showUpToDateToast(`Tuffcord v${ver} is up to date.`);
+            }
+        } catch (err) {
+            if (manual) {
+                showUpToDateToast(`Update check failed: ${(err && err.message) || err}`);
+            }
+        }
+    };
+
+    setTimeout(() => {
+        window.__tuffcordCheckUpdates(false);
+    }, 3500);
 
     window.addEventListener("keydown", (e) => {
         if (e.altKey && (e.key === "t" || e.key === "T")) {

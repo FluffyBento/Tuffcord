@@ -244,6 +244,37 @@ impl IpcState {
                 }
                 Ok(Value::Null)
             }
+            "TuffcordCheckUpdate" => {
+                let force = args.get("force").and_then(Value::as_bool).unwrap_or(false);
+                let info = crate::updater::check_for_update(&self.store, force).await?;
+                serde_json::to_value(info).map_err(|e| e.to_string())
+            }
+            "TuffcordInstallUpdate" => {
+                let download_url = args
+                    .get("downloadUrl")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                let asset_name = args
+                    .get("assetName")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                let html_url = args
+                    .get("htmlUrl")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                crate::updater::download_and_install_update(
+                    download_url,
+                    asset_name,
+                    html_url,
+                    &self.proxy,
+                )
+                .await
+            }
+            "TuffcordDismissUpdate" => {
+                let mode = args.get("mode").and_then(Value::as_str).unwrap_or("snooze");
+                let version = args.get("version").and_then(Value::as_str).unwrap_or_default();
+                crate::updater::dismiss_update(&self.store, mode, version)
+            }
             "TuffcordHttpFetch" => {
                 let raw_url = args
                     .get("url")
