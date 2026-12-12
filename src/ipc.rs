@@ -296,7 +296,10 @@ impl IpcState {
                 }
                 req_builder = req_builder.header("Origin", "https://discord.com");
 
-                if let Some(body) = args.get("body").and_then(Value::as_str) {
+                if let Some(b64) = args.get("bodyBase64").and_then(Value::as_str) {
+                    let bytes = decode_base64(b64).map_err(|e| format!("Invalid bodyBase64: {e}"))?;
+                    req_builder = req_builder.body(bytes);
+                } else if let Some(body) = args.get("body").and_then(Value::as_str) {
                     req_builder = req_builder.body(body.to_string());
                 }
 
@@ -512,4 +515,44 @@ fn encode_base64(input: &[u8]) -> String {
         });
     }
     out
+}
+
+fn decode_base64(input: &str) -> Result<Vec<u8>, String> {
+    let clean: Vec<u8> = input
+        .bytes()
+        .filter(|b| !b.is_ascii_whitespace() && *b != b'=')
+        .collect();
+    let mut out = Vec::with_capacity((clean.len() * 3) / 4);
+    let mut buf: u32 = 0;
+    let mut bits: u8 = 0;
+    for b in clean {
+        let val = match b {
+            b'A'..=b'Z' => b - b'A',
+            b'a'..=b'z' => b - b'a' + 26,
+            b'0'..=b'9' => b - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            _ => return Err("Unexpected base64 character".into()),
+        };
+        buf = (buf << 6) | (val as u32);
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push(((buf >> bits) & 0xFF) as u8);
+        }
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn base64_roundtrip() {
+        let raw = b"\x00\x01\xffhello vencord cloud\x78\x9c";
+        let enc = encode_base64(raw);
+        let dec = decode_base64(&enc).unwrap();
+        assert_eq!(dec, raw);
+    }
 }

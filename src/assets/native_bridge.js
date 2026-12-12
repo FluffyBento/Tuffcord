@@ -201,7 +201,9 @@
         window.fetch = async function (input, init) {
             const url = (typeof input === "string")
                 ? input
-                : (input && typeof input.url === "string" ? input.url : "");
+                : (input && typeof input.href === "string"
+                    ? input.href
+                    : (input && typeof input.url === "string" ? input.url : ""));
             if (!url || !shouldProxyFetch(url)) {
                 return origFetch(input, init);
             }
@@ -221,13 +223,27 @@
             }
 
             let bodyStr = null;
-            if (opts.body !== undefined && opts.body !== null) {
-                if (typeof opts.body === "string") {
-                    bodyStr = opts.body;
-                } else if (typeof URLSearchParams !== "undefined" && opts.body instanceof URLSearchParams) {
-                    bodyStr = opts.body.toString();
+            let bodyBase64 = null;
+            const rawBody = opts.body;
+            if (rawBody !== undefined && rawBody !== null) {
+                if (typeof rawBody === "string") {
+                    bodyStr = rawBody;
+                } else if (typeof URLSearchParams !== "undefined" && rawBody instanceof URLSearchParams) {
+                    bodyStr = rawBody.toString();
+                } else if (typeof ArrayBuffer !== "undefined" && (rawBody instanceof ArrayBuffer || ArrayBuffer.isView(rawBody))) {
+                    const u8 = rawBody instanceof ArrayBuffer
+                        ? new Uint8Array(rawBody)
+                        : new Uint8Array(rawBody.buffer, rawBody.byteOffset, rawBody.byteLength);
+                    let bin = "";
+                    for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+                    bodyBase64 = btoa(bin);
+                } else if (typeof Blob !== "undefined" && rawBody instanceof Blob) {
+                    const u8 = new Uint8Array(await rawBody.arrayBuffer());
+                    let bin = "";
+                    for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+                    bodyBase64 = btoa(bin);
                 } else {
-                    try { bodyStr = String(opts.body); } catch (_) {}
+                    try { bodyStr = String(rawBody); } catch (_) {}
                 }
             }
 
@@ -235,7 +251,8 @@
                 url,
                 method,
                 headers: headersObj,
-                body: bodyStr
+                body: bodyStr,
+                bodyBase64
             });
 
             const status = Number(res.status || 200);
