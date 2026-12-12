@@ -94,7 +94,7 @@ fn select_platform_asset(assets: &[GithubAsset]) -> (Option<&GithubAsset>, &'sta
             return (asset, "appimage");
         }
         let asset = assets.iter().find(|a| a.name.ends_with(".rpm"));
-        return (asset, "rpm");
+        (asset, "rpm")
     }
 
     #[cfg(not(any(target_os = "linux", target_os = "windows")))]
@@ -282,10 +282,10 @@ pub async fn download_and_install_update(
         if !html_url.is_empty() {
             let _ = open_external_url(html_url);
         }
-        return Ok(json!({
+        Ok(json!({
             "started": false,
             "message": format!("Downloaded update to {}", dl_path.display())
-        }));
+        }))
     }
 
     #[cfg(target_os = "windows")]
@@ -298,10 +298,10 @@ pub async fn download_and_install_update(
             .spawn()
             .map_err(|e| format!("Failed launching installer: {e}"))?;
         let _ = proxy.send(AppCommand::Quit);
-        return Ok(json!({
+        Ok(json!({
             "started": true,
             "message": "Windows installer started. Closing Tuffcord to apply update..."
-        }));
+        }))
     }
 
     #[cfg(not(any(target_os = "linux", target_os = "windows")))]
